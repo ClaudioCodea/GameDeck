@@ -44,15 +44,15 @@ jobs:
           Copy-Item THIRD_PARTY_NOTICES.md "$dist/licencias/"
           Copy-Item LEEME.txt "$dist/LEEME.txt"
           $ver = "${{ github.ref_name }}" -replace '[^\w\.-]', '-'
-          Compress-Archive -Path "$dist" -DestinationPath "PC-Control-$ver.zip"
+          Compress-Archive -Path "$dist" -DestinationPath "GameDeck-$ver.zip"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PC-Control
-          path: PC-Control-*.zip
+          name: GameDeck
+          path: GameDeck-*.zip
 
       - name: Publicar en Releases
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: PC-Control-*.zip
+          files: GameDeck-*.zip

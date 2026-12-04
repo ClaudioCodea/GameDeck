@@ -19,7 +19,7 @@ python app/server.py        # como administrador
 ## Publicar una versión
 Crea una etiqueta `vX.Y.Z` (por ejemplo desde GitHub > Releases > Draft a new release).
 GitHub Actions compila el programa, agrega PresentMon y LibreHardwareMonitor con sus
-licencias, y sube `PC-Control-vX.Y.Z.zip` a la versión.
+licencias, y sube `GameDeck-vX.Y.Z.zip` a la versión.
 
 ## Demo
 `python scripts/build_demo.py` genera `demo.html`: el mismo panel con datos de ejemplo,
