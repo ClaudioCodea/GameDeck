@@ -1,6 +1,6 @@
 # Software de terceros
 
-GameDeck incluye o usa estos componentes. Cada uno conserva su propia licencia.
+GameDeck se distribuye bajo la GNU GPL v3 (ver LICENSE). Incluye o usa estos componentes. Cada uno conserva su propia licencia.
 
 | Componente | Uso | Licencia | Fuente |
 |---|---|---|---|

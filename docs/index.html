@@ -169,7 +169,7 @@ footer a{color:var(--mute)}
 
 <section id="preguntas"><div class="wrap">
   <h2>Preguntas frecuentes</h2>
-  <details><summary>¿Es gratis?</summary><p>Sí. GameDeck es gratuito y no tiene suscripciones ni funciones de pago.</p></details>
+  <details><summary>¿Es gratis?</summary><p>Sí. GameDeck es gratuito, de código abierto (licencia GPLv3) y no tiene suscripciones ni funciones de pago.</p></details>
   <details><summary>¿Afecta el rendimiento de mis juegos?</summary><p>Muy poco: lee los sensores una vez por segundo y no dibuja nada encima del juego.</p></details>
   <details><summary>¿Es seguro? ¿Alguien puede controlar mi PC?</summary><p>Solo responde a dispositivos de tu red local, nunca a internet, y los botones piden un PIN de 6 dígitos. Tras 5 intentos fallidos se bloquea un rato. Ningún dato sale de tu casa.</p></details>
   <details><summary>Windows dice "Windows protegió tu PC"</summary><p>Aparece con programas nuevos que todavía no tienen firma digital. Toca "Más información" y luego "Ejecutar de todas formas".</p></details>
@@ -187,7 +187,7 @@ footer a{color:var(--mute)}
 
 <footer><div class="wrap">
   <span>GameDeck · Hecho para jugadores con un solo monitor</span>
-  <span><a href="privacidad.html">Privacidad</a> · <a id="lic" href="https://github.com/">Licencias de terceros</a></span>
+  <span><a href="privacidad.html">Privacidad</a> · <a id="gpl" href="https://github.com/">Licencia GPLv3</a> · <a id="lic" href="https://github.com/">Licencias de terceros</a></span>
 </div></footer>
 
 <script>
@@ -197,6 +197,7 @@ footer a{color:var(--mute)}
   const base = 'https://github.com/' + REPO;
   document.getElementById('dl').href = base + '/releases/latest';
   document.getElementById('src').href = base;
+  document.getElementById('gpl').href = base + '/blob/main/LICENSE';
   document.getElementById('lic').href = base + '/blob/main/THIRD_PARTY_NOTICES.md';
 }
 </script>

@@ -42,6 +42,7 @@ jobs:
           Invoke-WebRequest "https://raw.githubusercontent.com/GameTechDev/PresentMon/main/LICENSE.txt" -OutFile "$dist/licencias/PresentMon-LICENSE.txt"
           Invoke-WebRequest "https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/master/LICENSE" -OutFile "$dist/licencias/LibreHardwareMonitor-LICENSE.txt"
           Copy-Item THIRD_PARTY_NOTICES.md "$dist/licencias/"
+          Copy-Item LICENSE "$dist/licencias/GameDeck-LICENSE.txt"
           Copy-Item LEEME.txt "$dist/LEEME.txt"
           $ver = "${{ github.ref_name }}" -replace '[^\w\.-]', '-'
           Compress-Archive -Path "$dist" -DestinationPath "GameDeck-$ver.zip"

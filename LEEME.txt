@@ -19,6 +19,9 @@ DESPUÉS
 - Tus juegos de Steam, Xbox/Game Pass y Epic aparecen solos. En la pestaña
   Ajustes eliges cuáles mostrar.
 
+LICENCIA
+- GameDeck es software libre (GNU GPL v3). El texto está en la carpeta "licencias".
+
 INCLUYE
 - PresentMon (Intel, licencia MIT) para medir FPS.
 - LibreHardwareMonitor (licencia MPL 2.0) para temperaturas y ventiladores.

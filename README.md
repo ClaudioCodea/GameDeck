@@ -24,3 +24,9 @@ licencias, y sube `GameDeck-vX.Y.Z.zip` a la versión.
 ## Demo
 `python scripts/build_demo.py` genera `demo.html`: el mismo panel con datos de ejemplo,
 para verlo sin una PC.
+
+## Licencia
+GameDeck es software libre bajo la [GNU GPL v3](LICENSE): puedes usarlo, estudiarlo,
+modificarlo y compartirlo, siempre que tus versiones también se publiquen bajo GPLv3
+con su código fuente. Los componentes de terceros conservan sus licencias
+(ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
