@@ -4,7 +4,7 @@ Monitorea y controla tu PC desde un iPad, celular o cualquier navegador de tu ca
 
 INSTALAR
 1. Descomprime esta carpeta donde quieras (por ejemplo en Documentos).
-2. Abre "PC Control.exe" y acepta el permiso de Windows (lo necesita para leer
+2. Abre "GameDeck.exe" y acepta el permiso de Windows (lo necesita para leer
    FPS, temperaturas y ventiladores).
    Si Windows muestra "Windows protegió tu PC", toca "Más información" y luego
    "Ejecutar de todas formas". Pasa porque el programa todavía no está firmado.

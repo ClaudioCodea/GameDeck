@@ -1,4 +1,4 @@
-"""Genera demo.html (PC Control de demostración) a partir de index.html + botones.json.
+"""Genera demo.html (GameDeck de demostración) a partir de index.html + botones.json.
 Correr cada vez que cambie el panel para que la demo quede igual."""
 import base64, json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,7 +23,7 @@ for gi, g in enumerate(cfg.get("grupos", [])):
         items.append(it)
     groups.append({"title": g.get("titulo", ""), "show": g.get("mostrar", ""), "buttons": items})
 out = html.replace("/*FORCE_DEMO*/false", "true").replace("/*DEMO_CONFIG*/null", json.dumps(groups, ensure_ascii=False))
-out = out.replace("<title>PC Control</title>", "<title>PC Control demo</title>")
-out = out.replace("<h1>PC Control</h1>", "<h1>PC Control · Demo</h1>")
+out = out.replace("<title>GameDeck</title>", "<title>GameDeck demo</title>")
+out = out.replace("<h1>GameDeck</h1>", "<h1>GameDeck · Demo</h1>")
 open(os.path.join(ROOT, "demo.html"), "w", encoding="utf-8").write(out)
 print("demo.html", len(out), "bytes,", sum(len(g["buttons"]) for g in groups), "botones")

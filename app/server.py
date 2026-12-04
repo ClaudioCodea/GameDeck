@@ -1,5 +1,5 @@
 """
-PC Control - servidor
+GameDeck - servidor
 ---------------------
 Monitor y control de la PC desde un iPad, celular o cualquier navegador de tu red local:
 http://<ip-de-tu-pc>:8080  (los botones piden el PIN de pin.txt)
@@ -551,7 +551,7 @@ if __name__ == "__main__":
     WATCHER.start()
     threading.Thread(target=sampler, args=(fps,), daemon=True).start()
     print("=" * 52)
-    print(f"  PC Control {VERSION}")
+    print(f"  GameDeck {VERSION}")
     print(f"  Abre en el iPad:  http://{local_ip()}:{PORT}/?pin={PIN}")
     print(f"  PIN para los botones: {PIN}   (está en pin.txt)")
     print("  Minimiza esta ventana; si la cierras, el panel se desconecta.")

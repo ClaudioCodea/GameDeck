@@ -1,6 +1,6 @@
 # Software de terceros
 
-PC Control incluye o usa estos componentes. Cada uno conserva su propia licencia.
+GameDeck incluye o usa estos componentes. Cada uno conserva su propia licencia.
 
 | Componente | Uso | Licencia | Fuente |
 |---|---|---|---|

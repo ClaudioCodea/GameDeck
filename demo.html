@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PC Control">
+<meta name="apple-mobile-web-app-title" content="GameDeck">
 <meta name="theme-color" content="#07090c">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>PC Control demo</title>
+<title>GameDeck demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -176,7 +176,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 <body>
 <main class="app">
   <header class="top">
-    <h1>PC Control · Demo</h1>
+    <h1>GameDeck · Demo</h1>
     <span class="pill" id="status"><span class="dot"></span><span id="statusTxt">Conectando…</span></span>
     <span class="clock" id="clock">--:--</span>
   </header>
@@ -414,7 +414,7 @@ function cfgHtml() {
     <div class="list">${rows || '<p class="k">No encontré juegos de Steam, Xbox ni Epic.</p>'}</div>
     <p class="note">Apaga los que no quieras ver en la pestaña Juegos. Los juegos nuevos se agregan solos al iniciar el programa.</p>
     <div class="mic"><button class="sbtn" data-cfg="rescan">Buscar juegos de nuevo</button></div></div>
-  <div><h2>Acerca de</h2><p class="note">PC Control ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta del programa.</p></div>`;
+  <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta del programa.</p></div>`;
 }
 async function loadCfg() {
   if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); if (tab === 'cfg') renderPane(); return; }

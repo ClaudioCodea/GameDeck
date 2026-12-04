@@ -23,9 +23,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller==6.11.1
 
-      - name: Compilar PC Control.exe
+      - name: Compilar GameDeck.exe
         run: >
-          pyinstaller app/server.py --name "PC Control" --onedir --console --uac-admin --noconfirm
+          pyinstaller app/server.py --name "GameDeck" --onedir --console --uac-admin --noconfirm
           --icon assets/icon.ico --paths app
           --add-data "app/web;web" --add-data "app/default_botones.json;." --add-data "app/lhm.config;."
           --hidden-import pycaw.pycaw --collect-submodules comtypes
@@ -33,7 +33,7 @@ jobs:
       - name: Agregar PresentMon, LibreHardwareMonitor y licencias
         shell: pwsh
         run: |
-          $dist = "dist/PC Control"
+          $dist = "dist/GameDeck"
           Invoke-WebRequest "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe" -OutFile "$dist/PresentMon-2.6.0-x64.exe"
           Invoke-WebRequest "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip" -OutFile lhm.zip
           Expand-Archive lhm.zip -DestinationPath "$dist/LibreHardwareMonitor"

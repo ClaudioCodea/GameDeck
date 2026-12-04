@@ -12,8 +12,8 @@ import psutil
 
 import rutas
 
-TASK = "PC Control"
-LEGACY_TASKS = ("Control de PC iPad",)
+TASK = "GameDeck"
+LEGACY_TASKS = ("GameDeck", "Control de PC iPad")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -68,7 +68,8 @@ $t.Delay = 'PT30S'
 $p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
 $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
 Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null
-"""
+""" + "".join(f"Unregister-ScheduledTask -TaskName '{old}' -Confirm:$false -ErrorAction SilentlyContinue\n"
+              for old in LEGACY_TASKS)
     r = _ps(script)
     print("[Arranque] Inicio automático " + ("listo" if r.returncode == 0 else "no se pudo configurar"))
 
