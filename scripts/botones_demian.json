@@ -1,0 +1,310 @@
+{
+  "grupos": [
+    {
+      "titulo": "Juegos",
+      "botones": [
+        {
+          "texto": "Call of Duty",
+          "icono": "gamepad",
+          "abrir": "shell:AppsFolder\\38985CA0.COREBase_5bkah9njm3e9g!codShip",
+          "portada": "callofduty.jpg",
+          "carpeta": "C:\\XboxGames\\Call of Duty"
+        },
+        {
+          "texto": "Counter-Strike 2",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/730",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Counter-Strike Global Offensive"
+        },
+        {
+          "texto": "Dead Space",
+          "icono": "gamepad",
+          "abrir": "D:\\Dead Space\\Dead Space.exe",
+          "portada": "https://cdn.cloudflare.steamstatic.com/steam/apps/17470/library_600x900.jpg",
+          "carpeta": "D:\\Dead Space"
+        },
+        {
+          "texto": "Insurgency",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/581320",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\sandstorm"
+        },
+        {
+          "texto": "ISMC",
+          "icono": "gamepad",
+          "abrir": "steam://run/581320//-mutators=ISMC_Hardcore,AIModifier/",
+          "portada": "ismc.jpg",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\sandstorm",
+          "argumento": "mutators"
+        },
+        {
+          "texto": "Left 4 Dead",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/500",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\left 4 dead"
+        },
+        {
+          "texto": "Left 4 Dead 2",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/550",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Left 4 Dead 2"
+        },
+        {
+          "texto": "Mafia",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/40990",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Mafia"
+        },
+        {
+          "texto": "Marvel Rivals",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/2767030",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\MarvelRivals"
+        },
+        {
+          "texto": "Minecraft",
+          "icono": "gamepad",
+          "abrir": "shell:AppsFolder\\Microsoft.MinecraftUWP_8wekyb3d8bbwe!Game",
+          "portada": "minecraft.jpg",
+          "carpeta": "C:\\XboxGames\\Minecraft for Windows"
+        },
+        {
+          "texto": "Operation: Harsh Doorstop",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/736590",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Harsh Doorstop"
+        },
+        {
+          "texto": "PUBG",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/578080",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\PUBG"
+        },
+        {
+          "texto": "R.E.P.O.",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/3241660",
+          "portada": "https://cdn.cloudflare.steamstatic.com/steam/apps/3241660/library_hero.jpg",
+          "portada_posicion": "76% 50%",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\REPO"
+        },
+        {
+          "texto": "Red Dead 2",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/1174180",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Red Dead Redemption 2"
+        },
+        {
+          "texto": "Stumble Guys",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/1677740",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Stumble Guys"
+        },
+        {
+          "texto": "Unturned",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/304930",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\Unturned"
+        },
+        {
+          "texto": "War Thunder",
+          "icono": "gamepad",
+          "abrir": "steam://rungameid/236390",
+          "carpeta": "D:\\SteamLibrary\\steamapps\\common\\War Thunder"
+        },
+        {
+          "texto": "Steam",
+          "icono": "window",
+          "abrir": "steam://open/main"
+        },
+        {
+          "texto": "Big Picture",
+          "icono": "tv",
+          "abrir": "steam://open/bigpicture"
+        }
+      ],
+      "mostrar": "juego"
+    },
+    {
+      "titulo": "Comunicación",
+      "mostrar": "microfono",
+      "botones": [
+        {
+          "texto": "Abrir Discord",
+          "icono": "chat",
+          "abrir": "discord://"
+        },
+        {
+          "texto": "Silenciar Discord",
+          "icono": "micoff",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "m"
+          ]
+        },
+        {
+          "texto": "Ensordecer Discord",
+          "icono": "headoff",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "d"
+          ]
+        },
+        {
+          "texto": "Silenciar micrófono",
+          "icono": "micoff",
+          "sistema": "mic_silenciar"
+        },
+        {
+          "texto": "Micrófono -",
+          "icono": "micdown",
+          "sistema": "mic_bajar"
+        },
+        {
+          "texto": "Micrófono +",
+          "icono": "micup",
+          "sistema": "mic_subir"
+        }
+      ]
+    },
+    {
+      "titulo": "Captura",
+      "botones": [
+        {
+          "texto": "Captura",
+          "icono": "camera",
+          "teclas": [
+            "win",
+            "printscreen"
+          ]
+        },
+        {
+          "texto": "Grabar / detener",
+          "icono": "record",
+          "teclas": [
+            "win",
+            "alt",
+            "r"
+          ]
+        },
+        {
+          "texto": "Guardar últimos 30 s",
+          "icono": "rewind",
+          "teclas": [
+            "win",
+            "alt",
+            "g"
+          ]
+        },
+        {
+          "texto": "Game Bar",
+          "icono": "window",
+          "teclas": [
+            "win",
+            "g"
+          ]
+        },
+        {
+          "texto": "Mis clips",
+          "icono": "folder",
+          "abrir": "%USERPROFILE%\\Videos\\Captures"
+        },
+        {
+          "texto": "Mis capturas",
+          "icono": "folder",
+          "abrir": "%USERPROFILE%\\Pictures\\Screenshots"
+        }
+      ]
+    },
+    {
+      "titulo": "Multimedia",
+      "botones": [
+        {
+          "texto": "Anterior",
+          "icono": "prev",
+          "teclas": [
+            "media_prev"
+          ]
+        },
+        {
+          "texto": "Pausa",
+          "icono": "playpause",
+          "teclas": [
+            "media_play"
+          ]
+        },
+        {
+          "texto": "Siguiente",
+          "icono": "next",
+          "teclas": [
+            "media_next"
+          ]
+        },
+        {
+          "texto": "Volumen -",
+          "icono": "voldown",
+          "teclas": [
+            "vol_down"
+          ]
+        },
+        {
+          "texto": "Silencio",
+          "icono": "mute",
+          "teclas": [
+            "mute"
+          ]
+        },
+        {
+          "texto": "Volumen +",
+          "icono": "volup",
+          "teclas": [
+            "vol_up"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Sistema",
+      "botones": [
+        {
+          "texto": "Admin. tareas",
+          "icono": "chart",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "esc"
+          ]
+        },
+        {
+          "texto": "Navegador",
+          "icono": "globe",
+          "abrir": "https://www.google.com"
+        },
+        {
+          "texto": "Descargas",
+          "icono": "folder",
+          "abrir": "shell:Downloads"
+        },
+        {
+          "texto": "Bloquear",
+          "icono": "lock",
+          "sistema": "bloquear"
+        },
+        {
+          "texto": "Suspender",
+          "icono": "moon",
+          "sistema": "suspender",
+          "confirmar": true
+        },
+        {
+          "texto": "Apagar",
+          "icono": "power",
+          "sistema": "apagar",
+          "confirmar": true
+        }
+      ]
+    }
+  ]
+}

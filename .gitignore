@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+# datos de cada PC (no se suben)
+app/botones.json
+app/pin.txt
+app/componentes.json
+app/portadas/
+app/PresentMon*.exe
+app/LibreHardwareMonitor/
+app/*.log
+scripts/portadas/cache/

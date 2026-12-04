@@ -1,0 +1,58 @@
+name: Compilar instalador
+
+on:
+  push:
+    tags: ["v*"]          # al crear una versión (p. ej. v1.0.0) se publica el .zip
+  workflow_dispatch:       # o a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.11.1
+
+      - name: Compilar PC Control.exe
+        run: >
+          pyinstaller app/server.py --name "PC Control" --onedir --console --uac-admin --noconfirm
+          --icon assets/icon.ico --paths app
+          --add-data "app/web;web" --add-data "app/default_botones.json;." --add-data "app/lhm.config;."
+          --hidden-import pycaw.pycaw --collect-submodules comtypes
+
+      - name: Agregar PresentMon, LibreHardwareMonitor y licencias
+        shell: pwsh
+        run: |
+          $dist = "dist/PC Control"
+          Invoke-WebRequest "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.0/PresentMon-2.6.0-x64.exe" -OutFile "$dist/PresentMon-2.6.0-x64.exe"
+          Invoke-WebRequest "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip" -OutFile lhm.zip
+          Expand-Archive lhm.zip -DestinationPath "$dist/LibreHardwareMonitor"
+          Copy-Item app/lhm.config "$dist/LibreHardwareMonitor/LibreHardwareMonitor.config"
+          New-Item -ItemType Directory "$dist/licencias" | Out-Null
+          Invoke-WebRequest "https://raw.githubusercontent.com/GameTechDev/PresentMon/main/LICENSE.txt" -OutFile "$dist/licencias/PresentMon-LICENSE.txt"
+          Invoke-WebRequest "https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/master/LICENSE" -OutFile "$dist/licencias/LibreHardwareMonitor-LICENSE.txt"
+          Copy-Item THIRD_PARTY_NOTICES.md "$dist/licencias/"
+          Copy-Item LEEME.txt "$dist/LEEME.txt"
+          $ver = "${{ github.ref_name }}" -replace '[^\w\.-]', '-'
+          Compress-Archive -Path "$dist" -DestinationPath "PC-Control-$ver.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC-Control
+          path: PC-Control-*.zip
+
+      - name: Publicar en Releases
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: PC-Control-*.zip

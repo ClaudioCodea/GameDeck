@@ -1,0 +1,561 @@
+"""
+PC Control - servidor
+---------------------
+Monitor y control de la PC desde un iPad, celular o cualquier navegador de tu red local:
+http://<ip-de-tu-pc>:8080  (los botones piden el PIN de pin.txt)
+
+Fuentes de datos:
+  - CPU uso / RAM ........ psutil
+  - GPU .................. NVML (NVIDIA) o LibreHardwareMonitor (AMD, Intel)
+  - Temperaturas ......... LibreHardwareMonitor (servidor web local, puerto 8085)
+  - FPS .................. PresentMon (de Intel)
+"""
+import atexit
+import csv
+import glob
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import secrets
+import socket
+import subprocess
+import threading
+import time
+import urllib.request
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import psutil
+
+import rutas
+import lhm
+import arranque
+import configuracion
+import conexiones
+import juego
+import componentes
+
+PORT = 8080
+VERSION = "1.0.0"
+
+# ---------------------------------------------------------------- GPU (NVIDIA)
+try:
+    import pynvml
+
+    pynvml.nvmlInit()
+    GPU = pynvml.nvmlDeviceGetHandleByIndex(0)
+    GPU_NAME = pynvml.nvmlDeviceGetName(GPU)
+    if isinstance(GPU_NAME, bytes):
+        GPU_NAME = GPU_NAME.decode()
+except Exception as e:  # sin NVIDIA, sin driver o sin el paquete
+    GPU, GPU_NAME = None, "GPU"
+    print(f"[GPU] No pude leer la GPU NVIDIA: {e}")
+
+
+def cpu_name():
+    try:
+        import winreg
+
+        k = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                           r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
+        return winreg.QueryValueEx(k, "ProcessorNameString")[0].strip()
+    except Exception:
+        import platform
+
+        return platform.processor() or "CPU"
+
+
+def is_admin():
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return True  # fuera de Windows no aplica
+
+
+# ------------------------------------------------------------- FPS (PresentMon)
+IGNORE_APPS = {"dwm.exe", "<error>", "<unknown>", "explorer.exe"}
+FRAME_COLS = ("MsBetweenPresents", "FrameTime", "MsBetweenAppStart", "MsBetweenDisplayChange")
+
+
+class FpsReader(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.frames = deque()  # (tiempo, app, ms)
+        self.lock = threading.Lock()
+        self.status = "starting"
+        self.proc = None
+        atexit.register(self.stop)
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+
+    def run(self):
+        while True:
+            exes = sorted(glob.glob(rutas.app("PresentMon*.exe")) + glob.glob(rutas.app("tools", "PresentMon*.exe")))
+            if not exes:
+                self.status = "no_presentmon"
+                time.sleep(5)
+                continue
+            try:
+                self.read(exes[-1])
+            except Exception as e:
+                print(f"[FPS] {e}")
+            self.status = "error" if is_admin() else "no_admin"
+            time.sleep(5)
+
+    def read(self, exe):
+        cmd = [exe, "--output_stdout", "--no_console_stats",
+               "--stop_existing_session", "--session_name", "MonitorIPad"]
+        self.proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+            bufsize=1, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        col = None
+        for row in csv.reader(self.proc.stdout):
+            if col is None:
+                if row and row[0] == "Application":
+                    col = next((row.index(c) for c in FRAME_COLS if c in row), None)
+                    if col is None:
+                        raise RuntimeError("PresentMon no trae columna de frametime")
+                    self.status = "idle"
+                continue
+            if len(row) <= col or row[0].lower() in IGNORE_APPS:
+                continue
+            try:
+                ms = float(row[col])
+            except ValueError:
+                continue
+            if not 0 < ms < 1000:
+                continue
+            now = time.time()
+            with self.lock:
+                self.frames.append((now, row[0], ms))
+                while self.frames and now - self.frames[0][0] > 5:
+                    self.frames.popleft()
+        raise RuntimeError("PresentMon se cerró")
+
+    def snapshot(self):
+        now = time.time()
+        with self.lock:
+            recent = [f for f in self.frames if now - f[0] <= 2]
+            if not recent:
+                st = "idle" if self.status in ("idle", "ok") else self.status
+                return {"value": None, "low1": None, "app": None, "status": st}
+            counts = {}
+            for _, app, _ in recent:
+                counts[app] = counts.get(app, 0) + 1
+            app = max(counts, key=counts.get)  # la app que más cuadros dibuja
+            ms2 = [f[2] for f in recent if f[1] == app]
+            ms5 = sorted((f[2] for f in self.frames if f[1] == app), reverse=True)
+        self.status = "ok"
+        n = max(1, len(ms5) // 100)
+        return {
+            "value": round(1000 / (sum(ms2) / len(ms2)), 1),
+            "low1": round(1000 / (sum(ms5[:n]) / n), 1),  # 1% low de los últimos 5 s
+            "app": app,
+            "status": "ok",
+        }
+
+
+# --------------------------------------------------------------------- Muestreo
+STATE = {}
+
+
+def sampler(fps):
+    name = cpu_name()
+    psutil.cpu_percent(None)
+    global STATE
+    while True:
+        t0 = time.time()
+        vm = psutil.virtual_memory()
+        tree = lhm.tree()
+        gpu = {"name": GPU_NAME, "usage": None, "temp": None,
+               "vram_used": None, "vram_total": None}
+        if GPU is None:
+            gpu = lhm.gpu(tree) or gpu          # AMD / Intel (o NVIDIA sin NVML)
+        else:
+            try:
+                gpu["usage"] = pynvml.nvmlDeviceGetUtilizationRates(GPU).gpu
+                gpu["temp"] = pynvml.nvmlDeviceGetTemperature(GPU, pynvml.NVML_TEMPERATURE_GPU)
+                mem = pynvml.nvmlDeviceGetMemoryInfo(GPU)
+                gpu["vram_used"] = round(mem.used / 2**30, 2)
+                gpu["vram_total"] = round(mem.total / 2**30, 2)
+            except Exception:
+                pass
+        STATE = {
+            "cpu": {"name": name, "usage": psutil.cpu_percent(None), "temp": lhm.cpu_temp(tree)},
+            "gpu": gpu,
+            "ram": {"used": round(vm.used / 2**30, 2), "total": round(vm.total / 2**30, 2)},
+            "fps": fps.snapshot(),
+            "t": time.time(),
+        }
+        time.sleep(max(0.0, 1 - (time.time() - t0)))
+
+
+# ------------------------------------------------------------ Botones y acciones
+CONFIG = configuracion.CONFIG
+PIN_FILE = rutas.app("pin.txt")
+_buttons = {"mtime": None, "groups": [], "byid": {}}
+
+
+def load_pin():
+    if os.path.exists(PIN_FILE):
+        with open(PIN_FILE, encoding="utf-8") as f:
+            pin = f.read().strip()
+        if pin:
+            return pin
+    pin = f"{secrets.randbelow(10**6):06d}"
+    with open(PIN_FILE, "w", encoding="utf-8") as f:
+        f.write(pin)
+    return pin
+
+
+PIN = load_pin()
+
+
+def buttons():
+    """Lee botones.json; si lo editas, se recarga solo."""
+    try:
+        m = os.path.getmtime(CONFIG)
+    except OSError:
+        return _buttons
+    if m != _buttons["mtime"]:
+        try:
+            with open(CONFIG, encoding="utf-8-sig") as f:
+                cfg = json.load(f)
+            groups, byid = [], {}
+            for gi, g in enumerate(cfg.get("grupos", [])):
+                items = []
+                for bi, b in enumerate(g.get("botones", [])):
+                    bid = f"{gi}-{bi}"
+                    byid[bid] = b
+                    items.append({"id": bid, "label": b.get("texto", "?"),
+                                  "icon": b.get("icono", ""), "confirm": bool(b.get("confirmar")),
+                                  "cover": bool(cover_sources(b)), "game": bool(b.get("carpeta")),
+                                  "pos": re.sub(r"[^0-9a-z%. ]", "", str(b.get("portada_posicion", "")))[:20]})
+                groups.append({"title": g.get("titulo", ""), "show": g.get("mostrar", ""),
+                               "buttons": items})
+            _buttons.update(mtime=m, groups=groups, byid=byid)
+            print(f"[Botones] {len(byid)} botones cargados")
+        except Exception as e:
+            print(f"[Botones] Error en botones.json, sigo con la versión anterior: {e}")
+            _buttons["mtime"] = m
+    return _buttons
+
+
+VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B, "tab": 0x09, "esc": 0x1B,
+      "enter": 0x0D, "space": 0x20, "backspace": 0x08, "delete": 0x2E, "printscreen": 0x2C,
+      "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27, "home": 0x24, "end": 0x23,
+      "pageup": 0x21, "pagedown": 0x22, "insert": 0x2D,
+      "vol_up": 0xAF, "vol_down": 0xAE, "mute": 0xAD,
+      "media_next": 0xB0, "media_prev": 0xB1, "media_stop": 0xB2, "media_play": 0xB3}
+VK.update({f"f{i}": 0x6F + i for i in range(1, 25)})
+EXTENDED = {0x5B, 0x2E, 0x2D, 0x24, 0x23, 0x21, 0x22, 0x25, 0x26, 0x27, 0x28,
+            0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3}
+
+
+def vk_code(key):
+    k = str(key).lower()
+    if k in VK:
+        return VK[k]
+    if len(k) == 1 and k.isalnum():
+        return ord(k.upper())
+    raise ValueError(f"tecla desconocida: {key}")
+
+
+def press(keys):
+    import ctypes
+
+    user32 = ctypes.windll.user32
+    codes = [vk_code(k) for k in keys]
+    for c in codes:
+        user32.keybd_event(c, 0, 1 if c in EXTENDED else 0, 0)
+        time.sleep(0.02)
+    for c in reversed(codes):
+        user32.keybd_event(c, 0, (1 if c in EXTENDED else 0) | 2, 0)
+        time.sleep(0.02)
+
+
+# ------------------------------------------------------------------- Portadas
+COVERS = rutas.app("portadas")
+STEAM_ID = re.compile(r"^steam://(?:rungameid|run)/(\d+)")
+
+
+def cover_sources(b):
+    """Lista de lugares de donde sacar la portada de un botón."""
+    p = b.get("portada")
+    if p is False or p == "":
+        return []
+    if isinstance(p, str):
+        if p.startswith(("http://", "https://")):
+            return [p]
+        return [os.path.join(COVERS, os.path.basename(p))]  # archivo en la carpeta portadas
+    m = STEAM_ID.match(str(b.get("abrir", "")))
+    if not m:
+        return []
+    a = m.group(1)
+    return [f"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{a}/library_600x900.jpg",
+            f"https://cdn.cloudflare.steamstatic.com/steam/apps/{a}/library_600x900.jpg",
+            f"https://cdn.cloudflare.steamstatic.com/steam/apps/{a}/header.jpg"]
+
+
+def get_cover(b):
+    """Devuelve (bytes, tipo). Descarga una sola vez y la guarda en portadas/cache."""
+    for src in cover_sources(b):
+        if not src.startswith("http"):
+            if os.path.isfile(src):
+                ext = os.path.splitext(src)[1].lower()
+                with open(src, "rb") as f:
+                    return f.read(), {".png": "image/png", ".webp": "image/webp"}.get(ext, "image/jpeg")
+            continue
+        cache = os.path.join(COVERS, "cache", hashlib.sha1(src.encode()).hexdigest()[:16] + ".jpg")
+        if os.path.isfile(cache):
+            with open(cache, "rb") as f:
+                return f.read(), "image/jpeg"
+        try:
+            req = urllib.request.Request(src, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                data = r.read(5_000_000)
+            if len(data) < 1000:
+                continue
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            with open(cache, "wb") as f:
+                f.write(data)
+            return data, "image/jpeg"
+        except Exception:
+            continue
+    return None, None
+
+
+def run_action(b):
+    if "teclas" in b:
+        press(b["teclas"])
+    elif "abrir" in b:
+        # explorer.exe abre el enlace o programa SIN permisos de administrador
+        subprocess.Popen(["explorer.exe", os.path.expandvars(b["abrir"])])
+    elif "sistema" in b:
+        s = b["sistema"]
+        if s == "bloquear":
+            import ctypes
+
+            ctypes.windll.user32.LockWorkStation()
+        elif s == "suspender":
+            subprocess.Popen(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"])
+        elif s == "apagar":
+            subprocess.Popen(["shutdown", "/s", "/t", "5"])
+        elif s == "mic_silenciar":
+            conexiones.run(conexiones.mic_toggle)
+        elif s == "mic_subir":
+            conexiones.run(conexiones.mic_step, 10)
+        elif s == "mic_bajar":
+            conexiones.run(conexiones.mic_step, -10)
+        else:
+            raise ValueError(f"acción de sistema desconocida: {s}")
+    else:
+        raise ValueError("el botón no tiene 'teclas', 'abrir' ni 'sistema'")
+
+
+WATCHER = juego.GameWatcher(buttons)
+
+
+# ------------------------------------------------------------------- Seguridad
+_fails = {}          # ip -> [intentos fallidos, bloqueado hasta]
+_HOSTNAME = socket.gethostname().lower()
+
+
+def client_allowed(ip):
+    """Solo red local, la propia PC o VPN privada (Tailscale). Nunca internet."""
+    try:
+        return not ipaddress.ip_address(ip).is_global
+    except ValueError:
+        return False
+
+
+def host_allowed(host):
+    """Evita que una página web ajena use tu navegador para hablar con el servidor."""
+    h = (host or "").strip().lower()
+    if h.startswith("["):                      # IPv6: [::1]:8080
+        h = h[1:h.find("]")]
+    elif h.count(":") == 1:                    # quitar :8080
+        h = h.split(":")[0]
+    if h in ("localhost", _HOSTNAME, _HOSTNAME + ".local") or h.endswith(".ts.net"):
+        return True
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        return False
+
+
+def check_pin(ip, pin):
+    """None si está bien; si no, (código, mensaje). Bloquea tras 5 intentos fallidos."""
+    now = time.time()
+    count, until = _fails.get(ip, [0, 0])
+    if until > now:
+        return 429, f"Demasiados intentos. Espera {int(until - now) + 1} s."
+    if secrets.compare_digest(str(pin or ""), PIN):
+        _fails.pop(ip, None)
+        return None
+    count += 1
+    until = now + min(3600, 60 * 2 ** (count - 5)) if count >= 5 else 0
+    _fails[ip] = [count, until]
+    return 401, "PIN incorrecto"
+
+
+# ------------------------------------------------------------------- Servidor web
+class Handler(BaseHTTPRequestHandler):
+    def send(self, code, body, ctype="application/json"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self._safe_headers()
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _safe_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+
+    def _guard(self):
+        if not client_allowed(self.client_address[0]) or not host_allowed(self.headers.get("Host")):
+            self.send(403, {"error": "solo se permite desde tu red local"})
+            return False
+        return True
+
+    def do_GET(self):
+        if not self._guard():
+            return
+        path = self.path.split("?")[0]
+        if path in ("/", "/index.html"):
+            with open(rutas.res("web", "index.html"), "rb") as f:
+                self.send(200, f.read(), "text/html; charset=utf-8")
+        elif path == "/icon.png":
+            with open(rutas.res("web", "icon.png"), "rb") as f:
+                self.send(200, f.read(), "image/png")
+        elif path == "/api/config":
+            self.send(200, {"games": configuracion.games_settings(), "version": VERSION})
+        elif path == "/api/stats":
+            self.send(200, dict(STATE, cfg=buttons()["mtime"], game=WATCHER.current))
+        elif path == "/api/buttons":
+            b = buttons()
+            self.send(200, {"version": b["mtime"], "groups": b["groups"]})
+        elif path.startswith("/portada/"):
+            b = buttons()["byid"].get(path.rsplit("/", 1)[-1])
+            data, ctype = get_cover(b) if b else (None, None)
+            if data:
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "max-age=86400")
+                self._safe_headers()
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self.send(404, {"error": "sin portada"})
+        elif path == "/api/hw":
+            self.send(200, componentes.snapshot())
+        elif path == "/api/devices":
+            self.send(200, conexiones.snapshot())
+        else:
+            self.send(404, {"error": "no encontrado"})
+
+    def do_POST(self):
+        if not self._guard():
+            return
+        path = self.path.split("?")[0]
+        if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config"):
+            return self.send(404, {"error": "no encontrado"})
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            data = json.loads(self.rfile.read(min(n, 8192)) or b"{}")
+        except Exception:
+            return self.send(400, {"error": "petición inválida"})
+        bad = check_pin(self.client_address[0], data.get("pin"))
+        if bad:
+            return self.send(bad[0], {"error": bad[1]})
+        if path == "/api/restart":
+            ok = arranque.restart()
+            return self.send(200 if ok else 500, {"ok": ok} if ok else {"error": "no encontré el inicio automático"})
+        if path == "/api/config":
+            try:
+                op = data.get("op")
+                if op == "rescan":
+                    configuracion.rescan()
+                elif op == "visible":
+                    configuracion.set_visible(str(data.get("clave")), bool(data.get("visible")))
+                else:
+                    raise ValueError("operación desconocida")
+            except Exception as e:
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/hw":
+            try:
+                componentes.do(data)
+            except Exception as e:
+                print(f"[Componentes] {data.get('op')}: {e}")
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/game":
+            try:
+                WATCHER.do(str(data.get("op")))
+            except Exception as e:
+                print(f"[Juego] {data.get('op')}: {e}")
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/conn":
+            try:
+                conexiones.do(str(data.get("op")), data)
+            except Exception as e:
+                print(f"[Conexiones] {data.get('op')}: {e}")
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        b = buttons()["byid"].get(str(data.get("id")))
+        if b is None:
+            return self.send(404, {"error": "ese botón ya no existe"})
+        try:
+            run_action(b)
+        except Exception as e:
+            print(f"[Acción] {b.get('texto')}: {e}")
+            return self.send(500, {"error": str(e)})
+        self.send(200, {"ok": True})
+
+    def log_message(self, *args):
+        pass
+
+
+def local_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
+if __name__ == "__main__":
+    arranque.prepare(PORT)
+    configuracion.ensure()
+    threading.Thread(target=arranque.startup_task, daemon=True).start()
+    fps = FpsReader()
+    fps.start()
+    WATCHER.start()
+    threading.Thread(target=sampler, args=(fps,), daemon=True).start()
+    print("=" * 52)
+    print(f"  PC Control {VERSION}")
+    print(f"  Abre en el iPad:  http://{local_ip()}:{PORT}/?pin={PIN}")
+    print(f"  PIN para los botones: {PIN}   (está en pin.txt)")
+    print("  Minimiza esta ventana; si la cierras, el panel se desconecta.")
+    if not is_admin():
+        print("  OJO: sin permisos de administrador no habrá FPS.")
+    print("=" * 52)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

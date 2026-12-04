@@ -1,0 +1,31 @@
+PC CONTROL
+==========
+Monitorea y controla tu PC desde un iPad, celular o cualquier navegador de tu casa.
+
+INSTALAR
+1. Descomprime esta carpeta donde quieras (por ejemplo en Documentos).
+2. Abre "PC Control.exe" y acepta el permiso de Windows (lo necesita para leer
+   FPS, temperaturas y ventiladores).
+   Si Windows muestra "Windows protegió tu PC", toca "Más información" y luego
+   "Ejecutar de todas formas". Pasa porque el programa todavía no está firmado.
+3. La ventana te muestra una dirección como  http://192.168.0.23:8080/?pin=123456
+   Ábrela en el iPad o celular (conectado al mismo Wi-Fi que la PC).
+4. En el iPad: Compartir > Agregar a pantalla de inicio, para usarlo como app.
+
+DESPUÉS
+- Arranca solo cada vez que inicias sesión en Windows (unos 30 segundos después).
+- La ventana negra se puede minimizar; si la cierras, el panel se desconecta.
+- El PIN está en pin.txt. Bórralo y vuelve a abrir el programa para generar otro.
+- Tus juegos de Steam, Xbox/Game Pass y Epic aparecen solos. En la pestaña
+  Ajustes eliges cuáles mostrar.
+
+INCLUYE
+- PresentMon (Intel, licencia MIT) para medir FPS.
+- LibreHardwareMonitor (licencia MPL 2.0) para temperaturas y ventiladores.
+  Sus licencias están en la carpeta "licencias".
+
+SEGURIDAD
+- Solo responde a dispositivos de tu red local (nunca a internet).
+- Los botones piden el PIN; tras 5 intentos fallidos se bloquea un rato.
+- Por seguridad, los ventiladores nunca bajan de 30% y vuelven a automático si
+  el CPU llega a 88 °C o la GPU a 83 °C.

@@ -1,0 +1,202 @@
+{
+  "grupos": [
+    {
+      "titulo": "Juegos",
+      "botones": [
+        {
+          "texto": "Steam",
+          "icono": "window",
+          "abrir": "steam://open/main"
+        },
+        {
+          "texto": "Big Picture",
+          "icono": "tv",
+          "abrir": "steam://open/bigpicture"
+        }
+      ],
+      "mostrar": "juego"
+    },
+    {
+      "titulo": "Comunicación",
+      "mostrar": "microfono",
+      "botones": [
+        {
+          "texto": "Abrir Discord",
+          "icono": "chat",
+          "abrir": "discord://"
+        },
+        {
+          "texto": "Silenciar Discord",
+          "icono": "micoff",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "m"
+          ]
+        },
+        {
+          "texto": "Ensordecer Discord",
+          "icono": "headoff",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "d"
+          ]
+        },
+        {
+          "texto": "Silenciar micrófono",
+          "icono": "micoff",
+          "sistema": "mic_silenciar"
+        },
+        {
+          "texto": "Micrófono -",
+          "icono": "micdown",
+          "sistema": "mic_bajar"
+        },
+        {
+          "texto": "Micrófono +",
+          "icono": "micup",
+          "sistema": "mic_subir"
+        }
+      ]
+    },
+    {
+      "titulo": "Captura",
+      "botones": [
+        {
+          "texto": "Captura",
+          "icono": "camera",
+          "teclas": [
+            "win",
+            "printscreen"
+          ]
+        },
+        {
+          "texto": "Grabar / detener",
+          "icono": "record",
+          "teclas": [
+            "win",
+            "alt",
+            "r"
+          ]
+        },
+        {
+          "texto": "Guardar últimos 30 s",
+          "icono": "rewind",
+          "teclas": [
+            "win",
+            "alt",
+            "g"
+          ]
+        },
+        {
+          "texto": "Game Bar",
+          "icono": "window",
+          "teclas": [
+            "win",
+            "g"
+          ]
+        },
+        {
+          "texto": "Mis clips",
+          "icono": "folder",
+          "abrir": "%USERPROFILE%\\Videos\\Captures"
+        },
+        {
+          "texto": "Mis capturas",
+          "icono": "folder",
+          "abrir": "%USERPROFILE%\\Pictures\\Screenshots"
+        }
+      ]
+    },
+    {
+      "titulo": "Multimedia",
+      "botones": [
+        {
+          "texto": "Anterior",
+          "icono": "prev",
+          "teclas": [
+            "media_prev"
+          ]
+        },
+        {
+          "texto": "Pausa",
+          "icono": "playpause",
+          "teclas": [
+            "media_play"
+          ]
+        },
+        {
+          "texto": "Siguiente",
+          "icono": "next",
+          "teclas": [
+            "media_next"
+          ]
+        },
+        {
+          "texto": "Volumen -",
+          "icono": "voldown",
+          "teclas": [
+            "vol_down"
+          ]
+        },
+        {
+          "texto": "Silencio",
+          "icono": "mute",
+          "teclas": [
+            "mute"
+          ]
+        },
+        {
+          "texto": "Volumen +",
+          "icono": "volup",
+          "teclas": [
+            "vol_up"
+          ]
+        }
+      ]
+    },
+    {
+      "titulo": "Sistema",
+      "botones": [
+        {
+          "texto": "Admin. tareas",
+          "icono": "chart",
+          "teclas": [
+            "ctrl",
+            "shift",
+            "esc"
+          ]
+        },
+        {
+          "texto": "Navegador",
+          "icono": "globe",
+          "abrir": "https://www.google.com"
+        },
+        {
+          "texto": "Descargas",
+          "icono": "folder",
+          "abrir": "shell:Downloads"
+        },
+        {
+          "texto": "Bloquear",
+          "icono": "lock",
+          "sistema": "bloquear"
+        },
+        {
+          "texto": "Suspender",
+          "icono": "moon",
+          "sistema": "suspender",
+          "confirmar": true
+        },
+        {
+          "texto": "Apagar",
+          "icono": "power",
+          "sistema": "apagar",
+          "confirmar": true
+        }
+      ]
+    }
+  ],
+  "ocultos": []
+}
