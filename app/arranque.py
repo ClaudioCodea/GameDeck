@@ -13,7 +13,7 @@ import psutil
 import rutas
 
 TASK = "GameDeck"
-LEGACY_TASKS = ("GameDeck", "Control de PC iPad")
+LEGACY_TASKS = ("PC Control", "Control de PC iPad")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -25,10 +25,12 @@ def _ps(script):
 
 
 def kill_old():
-    me = os.getpid()
+    me = psutil.Process()
+    # nunca cerrar esta copia ni a quien la lanzó (lanzador de Python, venv, etc.)
+    keep = {me.pid} | {p.pid for p in me.parents()} | {c.pid for c in me.children(recursive=True)}
     exe = os.path.normcase(sys.executable)
     for p in psutil.process_iter(["pid", "exe", "cmdline"]):
-        if p.info["pid"] == me:
+        if p.info["pid"] in keep:
             continue
         try:
             same_exe = rutas.FROZEN and os.path.normcase(p.info.get("exe") or "") == exe
