@@ -107,7 +107,8 @@ def check(version):
         _release.update(tag=tag, assets=assets)
         state.update(ultima=tag.lstrip("v"), notas=(rel.get("body") or "").strip()[:4000],
                      revisado=round(time.time()))
-        if not tag or _ver(tag) <= _ver(version):
+        # Una versión recién creada aún no tiene archivos mientras GitHub la compila: no avisar todavía.
+        if not tag or _ver(tag) <= _ver(version) or not assets:
             state.update(estado="al_dia", metodo=None, tamano=None)
             return dict(state)
         patch = assets.get(f"GameDeck-parche-desde-{version}.zip")
