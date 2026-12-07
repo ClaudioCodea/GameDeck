@@ -59,6 +59,8 @@ Name: "{autodesktop}\GameDeck"; Filename: "{app}\{#MyAppExe}"; Tasks: escritorio
 [Run]
 Filename: "{cmd}"; Parameters: "/c winget install --id 9NZKPSTSNW4P --source msstore --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "Instalando Xbox Game Bar desde Microsoft Store..."; Flags: runhidden waituntilterminated runasoriginaluser; Tasks: gamebar
 Filename: "{app}\{#MyAppExe}"; Parameters: "--bienvenida"; Description: "Abrir GameDeck y conectar mi iPad"; Flags: postinstall nowait shellexec runascurrentuser skipifsilent
+; Actualización silenciosa desde el panel: volver a abrir GameDeck al terminar
+Filename: "{app}\{#MyAppExe}"; Parameters: "--actualizado"; Flags: nowait runascurrentuser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{app}\{#MyAppExe}"; Parameters: "--desinstalar"; Flags: runhidden waituntilterminated; RunOnceId: "GameDeckDesinstalar"

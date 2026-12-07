@@ -199,6 +199,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper .st{font:600 22px/1 "Barlow Condensed",system-ui,sans-serif;min-width:3.4em;text-align:center}
 .ftTrace{min-height:46px}
+.notes{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:40vh;overflow:auto;font-size:14px;color:var(--ink)}
+#updBar{background:#1b2633;border-color:#2f6d8e}
 /* Biblioteca */
 .covers.rec{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .cv .badge{position:absolute;right:8px;top:8px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
@@ -281,6 +283,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
       <input id="pinIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="000000">
       <button type="submit">Guardar</button>
     </form>
+    <div class="back" id="updBar" style="display:none"><span id="updTxt"></span><button class="sbtn" id="updBtn">Ver novedades</button></div>
     <div class="pane" id="pane"></div>
     <div class="toast" id="toast" aria-live="polite"></div>
   </section>
@@ -403,7 +406,7 @@ $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   tab = b.dataset.tab; try { localStorage.setItem('pctab', tab); } catch (er) {}
   editing = false;
-  renderTabs(); renderPane(); if (wantsDevices()) loadDevices(); if (tab === 'hw') loadHw(); if (tab === 'cfg') { loadCfg(); loadProfiles(); }
+  renderTabs(); renderPane(); if (wantsDevices()) loadDevices(); if (tab === 'hw') loadHw(); if (tab === 'cfg') { loadCfg(); loadProfiles(); loadUpd(); }
   if (tab === 'sup') loadSup(); if ((curGroup() || {}).show === 'juego') loadLib();
 });
 const curGroup = () => tab[0] === 'g' ? groups[+tab.slice(1)] : null;
@@ -473,6 +476,7 @@ function cfgHtml() {
     <button class="sbtn" data-ed="open">Editar botones</button></div>
   <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
     <div class="list">${profRows()}</div></div>
+  <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
 async function loadCfg() {
@@ -682,6 +686,8 @@ $('pane').addEventListener('click', e => {
     post('api/action', {id: key.dataset.id}, key.dataset.label, key).then(okd => { if (okd && wantsDevices()) setTimeout(loadDevices, 150); });
     return;
   }
+  const ub = e.target.closest('[data-upd]');
+  if (ub) { updClick(ub); return; }
   const ed = e.target.closest('[data-ed]');
   if (ed) { edClick(ed); return; }
   const su = e.target.closest('[data-sup]');
@@ -1098,6 +1104,59 @@ function demoEdit(d) {
   return null;
 }
 
+
+// ---------- Actualizaciones
+let upd = null, lastVersion = null;
+const UPD_TXT = {sin_revisar: 'Todavía no se ha revisado.', buscando: 'Buscando…', al_dia: 'Tienes la versión más nueva.',
+  disponible: 'Hay una versión nueva.', descargando: 'Descargando…', instalando: 'Instalando… GameDeck se reiniciará en unos segundos.', error: 'No se pudo completar.'};
+async function loadUpd() {
+  if (mode === 'demo') upd = DEMO_UPD;
+  else { try { const r = await fetch('api/actualizacion', {cache: 'no-store'}); if (r.ok) upd = await r.json(); } catch (e) {} }
+  if (tab === 'cfg' && !editing) renderPane();
+}
+function updHtml() {
+  if (!upd) return '<p class="k">Revisando…</p>';
+  const u = upd, size = ok(u.tamano) ? ' (' + (u.tamano / 1e6).toFixed(1) + ' MB)' : '';
+  const how = u.metodo === 'parche' ? 'Solo se descargan los archivos que cambiaron' + size + '.' : u.metodo === 'instalador' ? 'Se descarga el instalador completo' + size + ' y se instala en silencio.' : u.metodo === 'manual' ? 'Descarga la versión nueva desde la página de GameDeck.' : '';
+  return `<div class="btrow"><span class="nm">Versión instalada <b>${esc(u.actual || '')}</b>${u.ultima && u.estado !== 'al_dia' ? ` · nueva <b>${esc(u.ultima)}</b>` : ''}<br><span class="k">${esc(UPD_TXT[u.estado] || '')}${u.estado === 'descargando' && ok(u.progreso) ? ' ' + u.progreso + ' %' : ''}${u.error ? ' ' + esc(u.error) : ''}</span></span>
+      <button class="sbtn sm" data-upd="buscar">Buscar ahora</button></div>
+    ${u.estado === 'disponible' ? `<p class="note" style="margin:0">${how} Tus botones, PIN y perfiles se conservan.</p>
+      ${u.notas ? `<div class="notes">${esc(u.notas)}</div>` : ''}
+      ${u.metodo !== 'manual' ? '<button class="sbtn pri" data-upd="instalar">Actualizar ahora</button>' : '<a class="sbtn" href="https://claudiocodea.github.io/GameDeck/#descargar" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ir a la descarga</a>'}` : ''}
+    <div class="btrow"><span class="nm">Buscar actualizaciones solo (cada 6 horas)</span><button class="sw" data-upd="auto" aria-pressed="${!!u.auto}" aria-label="Buscar actualizaciones automáticamente"></button></div>`;
+}
+async function updOp(body, label, btn) {
+  if (mode === 'demo') {
+    if (body.op === 'auto') DEMO_UPD.auto = body.on;
+    if (body.op === 'instalar') { toast('Demostración: aquí se descargaría y reiniciaría GameDeck'); closeSheet(); return; }
+    toast('Demostración: ' + label); loadUpd(); return;
+  }
+  if (await post('api/actualizacion', body, label, btn)) {
+    if (body.op === 'instalar') { closeSheet(); toast('Actualizando… el panel se reconectará solo', 'ok', 8000); }
+    setTimeout(loadUpd, body.op === 'buscar' ? 2500 : 300);
+  }
+}
+function updClick(el) {
+  const a = el.dataset.upd;
+  if (a === 'auto') updOp({op: 'auto', on: el.getAttribute('aria-pressed') !== 'true'}, 'Guardado', el);
+  else if (a === 'buscar') updOp({op: 'buscar'}, 'Buscando actualizaciones', el);
+  else if (a === 'instalar') updOp({op: 'instalar'}, 'Actualización iniciada', el);
+}
+function handleUpdate(s) {
+  if (lastVersion && s.version && s.version !== lastVersion) toast('GameDeck se actualizó a la versión ' + s.version, 'ok', 8000);
+  if (s.version) lastVersion = s.version;
+  const show = !!s.update;
+  $('updBar').style.display = show ? 'flex' : 'none';
+  if (show) $('updTxt').innerHTML = `Hay una versión nueva de GameDeck: <b>${esc(s.update)}</b>`;
+}
+$('updBtn').addEventListener('click', async () => {
+  await loadUpd();
+  openSheet(`<h3>GameDeck ${esc((upd && upd.ultima) || '')}</h3>${updHtml()}<div class="sheetBtns"><button class="sbtn" data-sh="close">Ahora no</button></div>`);
+});
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-upd]'); if (b) updClick(b); });
+const DEMO_UPD = {actual: '1.0.3', ultima: '1.0.4', estado: 'disponible', metodo: 'parche', tamano: 2300000, auto: true,
+  notas: '• Nueva gráfica de temperaturas por núcleo\n• Corrige el aviso de tirones en juegos a más de 240 FPS\n• Mejoras en el editor de botones'};
+
 // ---------- Gráficas
 function draw(id, series, maxFn) {
   const c = $(id), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -1181,14 +1240,14 @@ function demo() {
 
 async function tick() {
   if (FORCE_DEMO && mode !== 'demo') { mode = 'demo'; setStatus('demo', 'Demostración · no controla ninguna PC'); setGroups(DEMO_GROUPS); loadDevices(); loadLib(); }
-  if (mode === 'demo') { const d = demo(); pushFt(d.ft); render(d); updateGame(); return; }
+  if (mode === 'demo') { const d = demo(); pushFt(d.ft); render(d); updateGame(); handleUpdate({update: DEMO_UPD.estado === 'disponible' ? DEMO_UPD.ultima : null}); return; }
   try {
     const r = await fetch('api/stats', {cache: 'no-store'});
     if (!r.ok) throw new Error(r.status);
     const s = await r.json();
     if (!everLive || s.cfg !== cfgVersion) loadButtons();
     everLive = true; mode = 'live'; setStatus('live', 'En vivo');
-    pushFt(s.ft); handleLive(s);
+    pushFt(s.ft); handleLive(s); handleUpdate(s);
     if (s.cpu) render(s);
     setGame(s.game || null);
   } catch (e) {

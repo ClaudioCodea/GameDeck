@@ -41,10 +41,20 @@ import conexiones
 import juego
 import componentes
 import perfiles
+import actualizar
 import supervision
 
 PORT = 8080
-VERSION = "1.0.3"
+def _version():
+    """La pone GitHub al compilar (version.txt, desde la etiqueta v1.2.3)."""
+    try:
+        with open(rutas.res("version.txt"), encoding="utf-8") as f:
+            return f.read().strip() or "1.0.3"
+    except OSError:
+        return "1.0.3"
+
+
+VERSION = _version()
 
 # ---------------------------------------------------------------- GPU (NVIDIA)
 try:
@@ -618,7 +628,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, {"games": configuracion.games_settings(), "version": VERSION})
         elif path == "/api/stats":
             g = WATCHER.current
-            self.send(200, dict(STATE, cfg=buttons()["mtime"], game=dict(g, clave=game_key(g)) if g else None, **SUP.live()))
+            up = actualizar.state
+            self.send(200, dict(STATE, cfg=buttons()["mtime"], game=dict(g, clave=game_key(g)) if g else None,
+                                version=VERSION, update=up["ultima"] if up["estado"] in ("disponible", "descargando", "instalando") else None,
+                                **SUP.live()))
         elif path == "/api/buttons":
             b = buttons()
             self.send(200, {"version": b["mtime"], "groups": b["groups"]})
@@ -639,6 +652,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, componentes.snapshot())
         elif path == "/api/supervision":
             self.send(200, SUP.report())
+        elif path == "/api/actualizacion":
+            self.send(200, dict(actualizar.state, actual=VERSION, auto=actualizar.auto_enabled(),
+                                instalado=actualizar.installed()))
         elif path == "/api/biblioteca":
             self.send(200, library_info())
         elif path == "/api/editor":
@@ -657,7 +673,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?")[0]
         if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config",
-                        "/api/supervision", "/api/perfil"):
+                        "/api/supervision", "/api/perfil", "/api/actualizacion"):
             return self.send(404, {"error": "no encontrado"})
         try:
             n = int(self.headers.get("Content-Length", 0))
@@ -690,6 +706,20 @@ class Handler(BaseHTTPRequestHandler):
                     supervision.set_alert_config(data)
                 elif data.get("op") == "borrar":
                     SUP.clear()
+                else:
+                    raise ValueError("operación desconocida")
+            except Exception as e:
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/actualizacion":
+            try:
+                op = data.get("op")
+                if op == "buscar":
+                    actualizar.check(VERSION)
+                elif op == "instalar":
+                    actualizar.install(restart_into)
+                elif op == "auto":
+                    actualizar.set_auto(bool(data.get("on")))
                 else:
                     raise ValueError("operación desconocida")
             except Exception as e:
@@ -736,6 +766,31 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+FPS = None
+
+
+def restart_into(cmd):
+    """Abre la versión nueva y cierra esta copia (dejando los ventiladores en automático)."""
+    try:
+        componentes.reset_all()
+    except Exception:
+        pass
+    if FPS:
+        FPS.stop()
+    subprocess.Popen(cmd, cwd=rutas.APP, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0))
+    threading.Timer(1.0, os._exit, args=(0,)).start()
+
+
+def serve():
+    """El puerto puede tardar un momento en liberarse cuando la copia anterior se acaba de cerrar."""
+    for _ in range(30):
+        try:
+            return ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+        except OSError:
+            time.sleep(0.5)
+    return ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+
+
 def local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -755,9 +810,12 @@ if __name__ == "__main__":
         arranque.stop()
         sys.exit(0)
     arranque.prepare(PORT)
+    actualizar.cleanup()
+    actualizar.state["actual"] = VERSION
+    actualizar.start_auto(VERSION)
     configuracion.ensure()
     threading.Thread(target=arranque.startup_task, daemon=True).start()
-    fps = FpsReader()
+    fps = FPS = FpsReader()
     fps.start()
     WATCHER.start()
     threading.Timer(15, perfiles.restore_leftover, args=(lambda: WATCHER.current is not None,)).start()
@@ -777,4 +835,4 @@ if __name__ == "__main__":
     print(f"  En esta PC: http://localhost:{PORT}/bienvenida  (código QR y revisión)")
     if FIRST_RUN or "--bienvenida" in sys.argv:
         threading.Timer(4, arranque.open_url, args=(f"http://localhost:{PORT}/bienvenida",)).start()
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+    serve().serve_forever()
