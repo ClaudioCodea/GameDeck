@@ -150,11 +150,11 @@ footer a{color:var(--mute)}
 
 <section id="como"><div class="wrap">
   <h2>Listo en dos minutos</h2>
-  <p class="intro">No necesitas instalar nada en el iPad ni crear cuentas.</p>
+  <p class="intro">Un instalador hace todo y te explica cada paso. No necesitas instalar nada en el iPad ni crear cuentas.</p>
   <div class="steps">
-    <div class="step"><b>1. Abre GameDeck en tu PC</b><p>Descomprime y abre el programa. Acepta el permiso de Windows: lo necesita para leer FPS y sensores.</p></div>
-    <div class="step"><b>2. Abre la dirección en tu iPad</b><p>La ventana muestra una dirección como 192.168.0.23:8080. Ábrela en el navegador de tu iPad o celular.</p></div>
-    <div class="step"><b>3. Agrégalo a tu pantalla de inicio</b><p>Se abre en pantalla completa como una app. A partir de ahí arranca solo con Windows.</p></div>
+    <div class="step"><b>1. Instala GameDeck en tu PC</b><p>Abre GameDeckSetup.exe y sigue los pasos. Antes de instalar te explica por qué pide permisos de Windows y qué configura.</p></div>
+    <div class="step"><b>2. Escanea el código con tu iPad</b><p>Al terminar se abre en la PC una página con un código QR. Apúntale con la cámara del iPad o celular, en el mismo Wi-Fi.</p></div>
+    <div class="step"><b>3. Agrégalo a tu pantalla de inicio</b><p>Se abre en pantalla completa como una app. A partir de ahí GameDeck arranca solo con Windows.</p></div>
   </div>
 </div></section>
 
@@ -173,7 +173,10 @@ footer a{color:var(--mute)}
   <details><summary>¿Afecta el rendimiento de mis juegos?</summary><p>Muy poco: lee los sensores una vez por segundo y no dibuja nada encima del juego.</p></details>
   <details><summary>¿Es seguro? ¿Alguien puede controlar mi PC?</summary><p>Solo responde a dispositivos de tu red local, nunca a internet, y los botones piden un PIN de 6 dígitos. Tras 5 intentos fallidos se bloquea un rato. Ningún dato sale de tu casa.</p></details>
   <details><summary>Windows dice "Windows protegió tu PC"</summary><p>Aparece con programas nuevos que todavía no tienen firma digital. Toca "Más información" y luego "Ejecutar de todas formas".</p></details>
-  <details><summary>¿Por qué pide permisos de administrador?</summary><p>Windows solo deja medir FPS y leer temperaturas y ventiladores a programas con esos permisos. Se pide una vez: después arranca solo con Windows.</p></details>
+  <details><summary>¿Por qué pide permisos de administrador?</summary><p>Windows solo deja medir FPS (con PresentMon, de Intel) y leer temperaturas y ventiladores (con LibreHardwareMonitor) a programas con esos permisos. Se aceptan una vez al instalar: después arranca solo con Windows mediante una tarea llamada "GameDeck", sin volver a preguntar.</p></details>
+  <details><summary>¿Qué cambia en mi PC al instalar?</summary><p>Copia GameDeck en Archivos de programa, agrega una regla "GameDeck" al firewall (puerto 8080, solo para tu red) y, si lo eliges, la tarea de inicio automático. Al desinstalar se quita todo y los ventiladores regresan a automático.</p></details>
+  <details><summary>¿Para qué necesito Xbox Game Bar?</summary><p>Los botones de grabar usan Xbox Game Bar, la grabación que viene con Windows. Si tu PC no la tiene, el instalador te ofrece instalarla gratis desde Microsoft Store. Para "Guardar últimos 30 s" además activa en Windows: Configuración → Juegos → Capturas → Grabar lo que ha sucedido.</p></details>
+  <details><summary>Un juego no se cierra con el botón Cerrar</summary><p>Algunos juegos ignoran la orden normal de cierre; el panel te avisa. Usa "Forzar cierre" en el menú del juego.</p></details>
   <details><summary>¿Funciona fuera de casa?</summary><p>No directamente, a propósito. Si lo necesitas, puedes usar una red privada como Tailscale; nunca abras el puerto de tu router a internet.</p></details>
   <details><summary>No me deja controlar el ventilador de mi tarjeta</summary><p>Algunos modelos no permiten controlarlo por software. GameDeck lo detecta solo y lo deja en modo de solo lectura.</p></details>
 </div></section>
@@ -181,8 +184,8 @@ footer a{color:var(--mute)}
 <section id="descargar" class="download"><div class="wrap">
   <h2>Descarga GameDeck</h2>
   <p class="intro">Para Windows 10 y 11 (64 bits). Incluye PresentMon y LibreHardwareMonitor con sus licencias.</p>
-  <div class="cta"><a class="btn primary" id="dl" href="https://github.com/">Descargar la última versión</a><a class="btn" id="src" href="https://github.com/">Ver el código</a></div>
-  <p class="meta" id="ver">Se descarga como .zip desde GitHub.</p>
+  <div class="cta"><a class="btn primary" id="dl" href="https://github.com/">Descargar el instalador</a><a class="btn" id="src" href="https://github.com/">Ver el código</a></div>
+  <p class="meta" id="ver">GameDeckSetup.exe, desde GitHub. ¿Prefieres sin instalar? Hay una <a id="zip" href="https://github.com/">versión portátil (.zip)</a>.</p>
 </div></section>
 
 <footer><div class="wrap">
@@ -193,9 +196,10 @@ footer a{color:var(--mute)}
 <script>
 {
   // Cambia solo esta línea cuando exista el repositorio: usuario/repositorio
-  const REPO = 'ClaudioCodea/gamedeck';
+  const REPO = 'ClaudioCodea/GameDeck';
   const base = 'https://github.com/' + REPO;
-  document.getElementById('dl').href = base + '/releases/latest';
+  document.getElementById('dl').href = base + '/releases/latest/download/GameDeckSetup.exe';
+  document.getElementById('zip').href = base + '/releases/latest';
   document.getElementById('src').href = base;
   document.getElementById('gpl').href = base + '/blob/main/LICENSE';
   document.getElementById('lic').href = base + '/blob/main/THIRD_PARTY_NOTICES.md';

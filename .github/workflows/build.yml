@@ -55,20 +55,20 @@ jobs:
           $ver = "${{ github.ref_name }}" -replace '^v', ''
           & $iscc "/DMyAppVersion=$ver" installer\gamedeck.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
-          Get-ChildItem dist\GameDeckSetup-*.exe
+          Get-ChildItem dist\GameDeckSetup.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: GameDeck
           path: |
             GameDeck-portable-*.zip
-            dist/GameDeckSetup-*.exe
+            dist/GameDeckSetup.exe
 
       - name: Publicar en Releases
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/GameDeckSetup-*.exe
+            dist/GameDeckSetup.exe
             GameDeck-portable-*.zip
           prerelease: ${{ contains(github.ref_name, '-') }}

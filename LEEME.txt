@@ -1,34 +1,52 @@
-PC CONTROL
-==========
-Monitorea y controla tu PC desde un iPad, celular o cualquier navegador de tu casa.
+GAMEDECK (versión portátil)
+===========================
+Tu iPad, tablet o celular como panel de tu PC: FPS, temperaturas, tus juegos con
+portada y los controles que usas mientras juegas.
 
-INSTALAR
+Recomendado: usa el instalador GameDeckSetup.exe. Hace todo solo y explica cada
+paso. Esta versión .zip es para quien prefiere no instalar nada.
+
+USAR LA VERSIÓN PORTÁTIL
 1. Descomprime esta carpeta donde quieras (por ejemplo en Documentos).
-2. Abre "GameDeck.exe" y acepta el permiso de Windows (lo necesita para leer
-   FPS, temperaturas y ventiladores).
-   Si Windows muestra "Windows protegió tu PC", toca "Más información" y luego
-   "Ejecutar de todas formas". Pasa porque el programa todavía no está firmado.
-3. La ventana te muestra una dirección como  http://192.168.0.23:8080/?pin=123456
-   Ábrela en el iPad o celular (conectado al mismo Wi-Fi que la PC).
+2. Abre "GameDeck.exe" y acepta el permiso de Windows.
+   Si aparece "Windows protegió tu PC", toca "Más información" y luego
+   "Ejecutar de todas formas". Pasa porque el programa todavía no tiene firma.
+3. Se abre en la PC una página con un código QR. Escanéalo con la cámara del
+   iPad o celular (en el mismo Wi-Fi que la PC).
+   Esa página siempre está en  http://localhost:8080/bienvenida
 4. En el iPad: Compartir > Agregar a pantalla de inicio, para usarlo como app.
 
+POR QUÉ PIDE PERMISOS DE ADMINISTRADOR
+Windows solo deja medir FPS (PresentMon) y leer temperaturas y ventiladores
+(LibreHardwareMonitor) a programas con esos permisos. Para no preguntarte cada
+vez, GameDeck crea una tarea de Windows llamada "GameDeck" que lo abre al
+iniciar sesión, y una regla del firewall "GameDeck" (puerto 8080) para que el
+iPad pueda conectarse.
+
+XBOX GAME BAR
+Los botones de grabar usan Xbox Game Bar. Si no la tienes, instálala gratis
+desde Microsoft Store. Para "Guardar últimos 30 s" activa además en Windows:
+Configuración > Juegos > Capturas > Grabar lo que ha sucedido.
+
 DESPUÉS
-- Arranca solo cada vez que inicias sesión en Windows (unos 30 segundos después).
 - La ventana negra se puede minimizar; si la cierras, el panel se desconecta.
-- El PIN está en pin.txt. Bórralo y vuelve a abrir el programa para generar otro.
+- Tus botones, el PIN y las portadas se guardan en %APPDATA%\GameDeck.
+  Para cambiar el PIN, borra pin.txt y vuelve a abrir GameDeck.
 - Tus juegos de Steam, Xbox/Game Pass y Epic aparecen solos. En la pestaña
   Ajustes eliges cuáles mostrar.
+- Si un juego no se cierra con "Cerrar", usa "Forzar cierre".
 
-LICENCIA
-- GameDeck es software libre (GNU GPL v3). El texto está en la carpeta "licencias".
-
-INCLUYE
-- PresentMon (Intel, licencia MIT) para medir FPS.
-- LibreHardwareMonitor (licencia MPL 2.0) para temperaturas y ventiladores.
-  Sus licencias están en la carpeta "licencias".
+QUITAR LA VERSIÓN PORTÁTIL
+Abre una ventana de comandos como administrador en esta carpeta y escribe:
+    GameDeck.exe --desinstalar
+Eso quita la tarea de inicio y la regla del firewall. Luego borra la carpeta.
 
 SEGURIDAD
 - Solo responde a dispositivos de tu red local (nunca a internet).
 - Los botones piden el PIN; tras 5 intentos fallidos se bloquea un rato.
-- Por seguridad, los ventiladores nunca bajan de 30% y vuelven a automático si
-  el CPU llega a 88 °C o la GPU a 83 °C.
+- Los ventiladores nunca bajan de 30% y vuelven a automático si el CPU llega a
+  88 °C o la GPU a 83 °C.
+
+LICENCIA
+GameDeck es software libre (GNU GPL v3). Incluye PresentMon (Intel, MIT) y
+LibreHardwareMonitor (MPL 2.0). Las licencias están en la carpeta "licencias".
