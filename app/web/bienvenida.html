@@ -26,6 +26,7 @@ h2{font-size:18px;margin:0 0 14px}
 .code{text-align:center;border:1px dashed var(--line);border-radius:12px;padding:12px;margin:0 0 18px}
 .code b{display:block;font:700 30px ui-monospace,Consolas,monospace;letter-spacing:4px;color:var(--cpu)}
 .code span{color:var(--mute);font-size:14px}
+.code a{color:inherit}
 ol{margin:0;padding-left:20px}
 ol li{margin:0 0 8px}
 ul.checks{list-style:none;margin:0;padding:0}
@@ -53,7 +54,7 @@ summary{cursor:pointer;font-weight:600}
       <div class="qr">{{QR}}</div>
       <p class="url">{{URL}}</p>
       <p class="pin">PIN de los botones: <b>{{PIN}}</b></p>
-      <div class="code"><span>Código de conexión</span><b>{{CODE}}</b><span>Escríbelo en <u>claudiocodea.github.io/GameDeck/conectar</u></span></div>
+      <div class="code"><span>Código de conexión</span><b>{{CODE}}</b><span>Escríbelo en <a href="https://claudiocodea.github.io/GameDeck/conectar?c={{CODE}}" target="_blank" rel="noopener">claudiocodea.github.io/GameDeck/conectar</a></span></div>
       <ol>
         <li>Conecta el iPad a la <b>misma red Wi-Fi</b> que esta PC.</li>
         <li>Abre la <b>Cámara</b> del iPad y apunta al código QR, o escribe el código de conexión en la página de GameDeck.</li>

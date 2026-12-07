@@ -811,6 +811,7 @@ if __name__ == "__main__":
         sys.exit(0)
     arranque.prepare(PORT)
     actualizar.cleanup()
+    threading.Timer(20, actualizar.cleanup).start()   # el .exe viejo sigue abierto unos segundos tras actualizar
     actualizar.state["actual"] = VERSION
     actualizar.start_auto(VERSION)
     configuracion.ensure()
