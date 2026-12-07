@@ -57,3 +57,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: GameDeck-*.zip
+          prerelease: ${{ contains(github.ref_name, '-') }}
