@@ -14,6 +14,7 @@ import atexit
 import csv
 import glob
 import hashlib
+import html
 import ipaddress
 import json
 import os
@@ -21,6 +22,7 @@ import re
 import secrets
 import socket
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -38,7 +40,7 @@ import juego
 import componentes
 
 PORT = 8080
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 # ---------------------------------------------------------------- GPU (NVIDIA)
 try:
@@ -196,10 +198,70 @@ def sampler(fps):
         time.sleep(max(0.0, 1 - (time.time() - t0)))
 
 
+# ------------------------------------------------------------ Bienvenida
+def _check(state, title, detail):
+    return (f'<li class="{state}"><i class="dot"></i><div><b>{html.escape(title)}</b>'
+            f'<span>{detail}</span></div></li>')
+
+
+def welcome_page():
+    url = f"http://{local_ip()}:{PORT}/?pin={PIN}"
+    try:
+        import io
+        import qrcode
+        import qrcode.image.svg
+
+        buf = io.BytesIO()
+        qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, box_size=10, border=2).save(buf)
+        qr = buf.getvalue().decode("utf-8")
+        qr = qr[qr.index("<svg"):]
+    except Exception as e:
+        qr = f"<p style='color:#000'>No pude crear el código QR ({html.escape(str(e))}).</p>"
+
+    checks = []
+    admin = is_admin()
+    checks.append(_check("ok" if admin else "bad", "Permisos de administrador",
+                         "Listo." if admin else "Sin permisos no hay FPS ni sensores. Cierra GameDeck y ábrelo con clic derecho → Ejecutar como administrador."))
+    temp = (STATE.get("cpu") or {}).get("temp")
+    checks.append(_check("ok" if temp is not None else "warn", "Sensores de temperatura (LibreHardwareMonitor)",
+                         f"Leyendo la CPU a {temp:.0f} °C." if temp is not None else "Todavía no hay lecturas. Si sigue así en un minuto, revisa que LibreHardwareMonitor esté abierto."))
+    fps_ok = bool(glob.glob(rutas.app("PresentMon*.exe")))
+    checks.append(_check("ok" if fps_ok and admin else "warn", "Medición de FPS (PresentMon)",
+                         "Listo: abre un juego y verás sus FPS." if fps_ok and admin else "No se pueden medir FPS (falta PresentMon o permisos)."))
+    fw = arranque.firewall_exists()
+    checks.append(_check("ok" if fw else "bad", "Firewall de Windows",
+                         "Regla “GameDeck” creada: tu iPad puede conectarse." if fw else "No se creó la regla; el iPad no podrá conectarse. Abre GameDeck como administrador."))
+    if arranque.opciones().get("inicio") is False:
+        checks.append(_check("warn", "Iniciar con Windows", "Desactivado (así lo elegiste). Tendrás que abrir GameDeck a mano."))
+    else:
+        task = arranque.task_exists()
+        checks.append(_check("ok" if task else "warn", "Iniciar con Windows",
+                             "Listo: se abre solo al iniciar sesión." if task else "Configurándose… recarga esta página en unos segundos."))
+    gb = juego.gamebar_installed()
+    checks.append(_check("ok" if gb else "warn", "Xbox Game Bar (para grabar)",
+                         "Instalada." if gb else 'No está instalada: los botones de grabar no funcionarán. <a href="ms-windows-store://pdp/?productid=9NZKPSTSNW4P">Instalarla gratis desde Microsoft Store</a>.'))
+    try:
+        n = len(configuracion.games_settings())
+    except Exception:
+        n = 0
+    checks.append(_check("ok" if n else "warn", "Juegos encontrados",
+                         f"{n} juegos de Steam, Xbox y Epic." if n else "No encontré juegos. Puedes buscar de nuevo en la pestaña Ajustes del panel."))
+
+    with open(rutas.res("web", "bienvenida.html"), encoding="utf-8") as f:
+        page = f.read()
+    for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": PIN,
+                 "{{CHECKS}}": "".join(checks), "{{DATA}}": html.escape(rutas.DATA)}.items():
+        page = page.replace(k, v)
+    return page.encode("utf-8")
+
+
 # ------------------------------------------------------------ Botones y acciones
 CONFIG = configuracion.CONFIG
-PIN_FILE = rutas.app("pin.txt")
+PIN_FILE = rutas.data("pin.txt")
 _buttons = {"mtime": None, "groups": [], "byid": {}}
+
+
+FIRST_RUN = not os.path.exists(PIN_FILE)
 
 
 def load_pin():
@@ -281,7 +343,7 @@ def press(keys):
 
 
 # ------------------------------------------------------------------- Portadas
-COVERS = rutas.app("portadas")
+COVERS = rutas.data("portadas")
 STEAM_ID = re.compile(r"^steam://(?:rungameid|run)/(\d+)")
 
 
@@ -438,6 +500,11 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             with open(rutas.res("web", "index.html"), "rb") as f:
                 self.send(200, f.read(), "text/html; charset=utf-8")
+        elif path == "/bienvenida":
+            # Muestra el PIN: solo desde la propia PC
+            if not ipaddress.ip_address(self.client_address[0]).is_loopback:
+                return self.send(403, {"error": "esta página solo se abre en la PC"})
+            self.send(200, welcome_page(), "text/html; charset=utf-8")
         elif path == "/icon.png":
             with open(rutas.res("web", "icon.png"), "rb") as f:
                 self.send(200, f.read(), "image/png")
@@ -544,6 +611,12 @@ def local_ip():
 
 
 if __name__ == "__main__":
+    if "--desinstalar" in sys.argv:
+        arranque.uninstall()
+        sys.exit(0)
+    if "--detener" in sys.argv:
+        arranque.stop()
+        sys.exit(0)
     arranque.prepare(PORT)
     configuracion.ensure()
     threading.Thread(target=arranque.startup_task, daemon=True).start()
@@ -559,4 +632,7 @@ if __name__ == "__main__":
     if not is_admin():
         print("  OJO: sin permisos de administrador no habrá FPS.")
     print("=" * 52)
+    print(f"  En esta PC: http://localhost:{PORT}/bienvenida  (código QR y revisión)")
+    if FIRST_RUN or "--bienvenida" in sys.argv:
+        threading.Timer(4, arranque.open_url, args=(f"http://localhost:{PORT}/bienvenida",)).start()
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

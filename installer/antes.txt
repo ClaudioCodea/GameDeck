@@ -1,0 +1,22 @@
+﻿GameDeck convierte tu iPad, tablet o celular en el panel de tu PC: FPS, temperaturas, tus juegos con portada y los controles que usas mientras juegas.
+
+QUÉ VA A HACER ESTE INSTALADOR
+- Copiar GameDeck en Archivos de programa.
+- Incluir dos herramientas gratuitas: PresentMon (de Intel, para medir FPS) y LibreHardwareMonitor (para temperaturas y ventiladores).
+- Crear una regla en el firewall de Windows llamada "GameDeck" (puerto 8080) para que tu iPad pueda conectarse.
+- Si lo eliges, abrir GameDeck solo al iniciar sesión.
+- Al terminar, abrir una página en esta PC con un código QR para conectar tu iPad.
+
+POR QUÉ PIDE PERMISOS DE ADMINISTRADOR
+Windows solo deja leer los FPS de los juegos y los sensores de temperatura y ventiladores a programas con permisos de administrador. Por eso GameDeck se abre con esos permisos. Para que no te pregunte cada vez que enciendes la PC, se registra una tarea de Windows llamada "GameDeck".
+
+XBOX GAME BAR
+Los botones de grabar usan Xbox Game Bar, que viene con Windows. Si tu PC no la tiene, el instalador te ofrece instalarla gratis desde Microsoft Store.
+
+PRIVACIDAD
+GameDeck solo responde a dispositivos de tu red local. Los botones piden un PIN de 6 dígitos. No manda tus datos a ningún lado; solo descarga las portadas de tus juegos de Steam.
+
+AVISO "WINDOWS PROTEGIÓ TU PC"
+Si apareció al abrir este instalador, es porque GameDeck todavía no tiene firma digital. Su código es abierto y puedes revisarlo en GitHub.
+
+Al desinstalar se quitan la tarea de inicio y la regla del firewall, y los ventiladores regresan a automático.

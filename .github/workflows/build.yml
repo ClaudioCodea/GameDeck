@@ -28,7 +28,7 @@ jobs:
           pyinstaller app/server.py --name "GameDeck" --onedir --console --uac-admin --noconfirm
           --icon assets/icon.ico --paths app
           --add-data "app/web;web" --add-data "app/default_botones.json;." --add-data "app/lhm.config;."
-          --hidden-import pycaw.pycaw --collect-submodules comtypes
+          --hidden-import pycaw.pycaw --hidden-import qrcode.image.svg --collect-submodules comtypes
 
       - name: Agregar PresentMon, LibreHardwareMonitor y licencias
         shell: pwsh
@@ -45,16 +45,30 @@ jobs:
           Copy-Item LICENSE "$dist/licencias/GameDeck-LICENSE.txt"
           Copy-Item LEEME.txt "$dist/LEEME.txt"
           $ver = "${{ github.ref_name }}" -replace '[^\w\.-]', '-'
-          Compress-Archive -Path "$dist" -DestinationPath "GameDeck-$ver.zip"
+          Compress-Archive -Path "$dist" -DestinationPath "GameDeck-portable-$ver.zip"
+
+      - name: Crear el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y; }
+          $ver = "${{ github.ref_name }}" -replace '^v', ''
+          & $iscc "/DMyAppVersion=$ver" installer\gamedeck.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
+          Get-ChildItem dist\GameDeckSetup-*.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: GameDeck
-          path: GameDeck-*.zip
+          path: |
+            GameDeck-portable-*.zip
+            dist/GameDeckSetup-*.exe
 
       - name: Publicar en Releases
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: GameDeck-*.zip
+          files: |
+            dist/GameDeckSetup-*.exe
+            GameDeck-portable-*.zip
           prerelease: ${{ contains(github.ref_name, '-') }}

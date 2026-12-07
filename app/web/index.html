@@ -540,7 +540,12 @@ async function gameOp(op, btn) {
     if (op === 'cerrar' || op === 'forzar') setGame(null); else updateGame();
     return;
   }
-  await post('api/game', {op}, label, btn);
+  const ok = await post('api/game', {op}, label, btn);
+  if (ok && op === 'cerrar' && game) {
+    // Algunos juegos ignoran la orden normal de cierre
+    const id = game.id;
+    setTimeout(() => { if (game && game.id === id) toast('El juego no respondió. Usa “Forzar cierre”.', 'err'); }, 9000);
+  }
 }
 
 function renderPane() {

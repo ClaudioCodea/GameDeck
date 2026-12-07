@@ -57,6 +57,25 @@ def firewall(port):
                        capture_output=True, creationflags=NO_WINDOW)
 
 
+def opciones():
+    """opciones.json lo escribe el instalador (p. ej. {"inicio": false} si no marcaste iniciar con Windows)."""
+    import json
+
+    for path in (rutas.data("opciones.json"), rutas.app("opciones.json")):
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def _delete_tasks():
+    for name in (TASK,) + LEGACY_TASKS:
+        subprocess.run(["schtasks", "/delete", "/tn", name, "/f"], capture_output=True,
+                       creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
+
+
 def startup_task():
     """Tarea programada: abre el programa al iniciar sesión, con permisos y sin preguntar.
 
@@ -66,9 +85,13 @@ def startup_task():
     """
     if not rutas.FROZEN:
         return  # en desarrollo lo hace iniciar.bat
+    if opciones().get("inicio") is False:
+        _delete_tasks()
+        print("[Arranque] Inicio automático desactivado (lo elegiste al instalar)")
+        return
     exe = sys.executable.replace("'", "''")
-    log = rutas.app("arranque.log").replace("'", "''")
-    ps1 = rutas.app("arranque.ps1")
+    log = rutas.data("arranque.log").replace("'", "''")
+    ps1 = rutas.data("arranque.ps1")
     unregister = "".join(f"  Unregister-ScheduledTask -TaskName '{old}' -Confirm:$false -ErrorAction SilentlyContinue\n"
                          for old in LEGACY_TASKS if old != TASK)
     script = f"""$log = '{log}'
@@ -125,3 +148,48 @@ def prepare(port):
         start_lhm()
     except Exception as e:
         print(f"[Arranque] {e}")
+
+
+def task_exists():
+    r = subprocess.run(["schtasks", "/query", "/tn", TASK], capture_output=True,
+                       creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
+    return r.returncode == 0
+
+
+def firewall_exists():
+    r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={TASK}"],
+                       capture_output=True, creationflags=NO_WINDOW)
+    return r.returncode == 0
+
+
+def open_url(url):
+    """Abre una dirección en el navegador del usuario, sin permisos de administrador."""
+    subprocess.Popen(["explorer.exe", url])
+
+
+def stop():
+    """Cierra GameDeck y sus herramientas dejando los ventiladores en automático (para actualizar)."""
+    import componentes
+
+    kill_old()                       # otras copias de GameDeck y PresentMon
+    try:
+        componentes.fans_auto_now()  # ventiladores a automático mientras LHM sigue abierto
+    except Exception as e:
+        print(f"[Desinstalar] ventiladores: {e}")
+    lhm_dir = os.path.normcase(rutas.app("LibreHardwareMonitor"))
+    for p in psutil.process_iter(["name", "exe"]):
+        try:
+            if (p.info.get("name") or "").lower() == "librehardwaremonitor.exe" and \
+                    os.path.normcase(p.info.get("exe") or "").startswith(lhm_dir):
+                p.kill()
+        except psutil.Error:
+            pass
+
+
+def uninstall():
+    """Lo llama el desinstalador: deja la PC como estaba antes de GameDeck."""
+    stop()
+    _delete_tasks()
+    subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={TASK}"],
+                   capture_output=True, creationflags=NO_WINDOW)
+    print("[Desinstalar] Listo: sin inicio automático ni regla del firewall.")

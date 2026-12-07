@@ -13,7 +13,7 @@ import threading
 import biblioteca
 import rutas
 
-CONFIG = rutas.app("botones.json")
+CONFIG = rutas.data("botones.json")
 DEFAULT = rutas.res("default_botones.json")
 _lock = threading.Lock()
 

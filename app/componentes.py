@@ -17,7 +17,7 @@ import lhm
 import rutas
 
 LHM = "http://127.0.0.1:8085"
-CFG = rutas.app("componentes.json")
+CFG = rutas.data("componentes.json")
 
 MIN_PCT = 30          # nunca bajar de aquí en manual
 CPU_LIMIT = 88        # °C: si se pasa, todo vuelve a automático
@@ -218,6 +218,16 @@ def _watchdog():
             reset_all()
             _protect.update(t=time.time(), msg="Protección: " + ", ".join(hot) + ". Ventiladores en automático.")
             print("[Componentes]", _protect["msg"])
+
+
+def fans_auto_now():
+    """Todos los ventiladores a automático, una sola vez (lo usa el desinstalador)."""
+    for cid in [c for c in _scan()[0] if "/control/" in c and "/gpu" not in c]:
+        _lhm_set(cid, None)
+    try:
+        _gpu_fan(None)
+    except Exception:
+        pass
 
 
 def _startup_reset():

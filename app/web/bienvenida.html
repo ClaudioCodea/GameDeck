@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameDeck · Conecta tu iPad</title>
+<link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#0b0f14;--panel:#121821;--line:#223041;--ink:#e8eef5;--mute:#93a4b8;--ok:#3ddc84;--warn:#ffb020;--bad:#ff5d5d;--cpu:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 48px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+header img{width:40px;height:40px;border-radius:10px}
+h1{font-size:28px;margin:0}
+.lead{color:var(--mute);margin:4px 0 28px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+h2{font-size:18px;margin:0 0 14px}
+.qr{background:#fff;border-radius:12px;padding:14px;width:260px;max-width:100%;margin:0 auto 16px}
+.qr svg{display:block;width:100%;height:auto}
+.url{font:600 17px ui-monospace,Consolas,monospace;word-break:break-all;text-align:center;margin:0 0 6px}
+.pin{text-align:center;color:var(--mute);margin:0 0 18px}
+.pin b{color:var(--ink);font:700 22px ui-monospace,Consolas,monospace;letter-spacing:2px}
+ol{margin:0;padding-left:20px}
+ol li{margin:0 0 8px}
+ul.checks{list-style:none;margin:0;padding:0}
+ul.checks li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+ul.checks li:first-child{border-top:0}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:5px}
+.ok .dot{background:var(--ok)}.warn .dot{background:var(--warn)}.bad .dot{background:var(--bad)}
+.checks b{display:block}
+.checks span{color:var(--mute);font-size:14px}
+.checks a{color:var(--cpu)}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600}
+.faq p{color:var(--mute);margin:8px 0 0}
+.note{color:var(--mute);font-size:14px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/icon.png" alt=""><h1>GameDeck está listo</h1></header>
+  <p class="lead">Versión {{VERSION}}. Esta página solo se ve en esta PC. Ábrela cuando quieras desde el menú Inicio: <i>GameDeck · Conectar iPad</i>.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1. Abre el panel en tu iPad o celular</h2>
+      <div class="qr">{{QR}}</div>
+      <p class="url">{{URL}}</p>
+      <p class="pin">PIN de los botones: <b>{{PIN}}</b></p>
+      <ol>
+        <li>Conecta el iPad a la <b>misma red Wi-Fi</b> que esta PC.</li>
+        <li>Abre la <b>Cámara</b> del iPad y apunta al código, o escribe la dirección en el navegador.</li>
+        <li>Toca <b>Compartir → Agregar a pantalla de inicio</b> para tenerlo como app.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>2. Revisión de tu PC</h2>
+      <ul class="checks">{{CHECKS}}</ul>
+    </section>
+  </div>
+
+  <section class="card faq" style="margin-top:20px">
+    <h2>Aclaraciones</h2>
+    <details><summary>¿Por qué pide permisos de administrador?</summary>
+      <p>Windows solo deja leer los FPS de los juegos (con PresentMon, de Intel) y los sensores de temperatura y ventiladores (con LibreHardwareMonitor) a programas con permisos de administrador. GameDeck no los usa para nada más.</p></details>
+    <details><summary>¿Qué es la tarea "GameDeck" que aparece en el Programador de tareas?</summary>
+      <p>Es la que abre GameDeck al iniciar sesión, ya con permisos y sin preguntarte cada vez. Si no la quieres, desinstala y vuelve a instalar sin marcar "Iniciar con Windows".</p></details>
+    <details><summary>¿Qué hace con el firewall?</summary>
+      <p>Agrega una regla llamada "GameDeck" que permite conexiones al puerto 8080 para que tu iPad llegue al panel. GameDeck además rechaza cualquier conexión que no venga de tu red local, y los botones piden el PIN.</p></details>
+    <details><summary>¿Para qué necesito Xbox Game Bar?</summary>
+      <p>Los botones Grabar, Guardar últimos 30 s y Game Bar usan la grabación de Windows, que es Xbox Game Bar. Es gratis y viene con Windows, pero algunas PC la tienen desinstalada. Para "Guardar últimos 30 s" además activa en Windows: Configuración → Juegos → Capturas → Grabar lo que ha sucedido.</p></details>
+    <details><summary>Windows dijo "Windows protegió tu PC"</summary>
+      <p>Pasa con programas nuevos que todavía no tienen firma digital. El código de GameDeck es abierto y lo puedes revisar en GitHub.</p></details>
+    <details><summary>Un juego no se cierra con el botón Cerrar</summary>
+      <p>Algunos juegos ignoran la orden normal de cierre. Usa "Forzar cierre" en el menú del juego.</p></details>
+    <details><summary>¿GameDeck manda mis datos a algún lado?</summary>
+      <p>No. Todo se queda en tu red. Solo descarga las portadas de tus juegos de Steam.</p></details>
+  </section>
+  <p class="note">Tus botones, el PIN y las portadas están en {{DATA}}. Para cambiar el PIN, borra pin.txt y reinicia GameDeck.</p>
+</main>
+</body>
+</html>
