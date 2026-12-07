@@ -22,7 +22,7 @@ GitHub Actions compila el programa, agrega PresentMon y LibreHardwareMonitor con
 licencias, y sube `GameDeck-vX.Y.Z.zip` a la versión.
 
 ## Demo
-`python scripts/build_demo.py` genera `demo.html`: el mismo panel con datos de ejemplo,
+`python scripts/build_demo.py` genera `docs/demo.html`: el mismo panel con datos de ejemplo,
 para verlo sin una PC.
 
 ## Licencia
