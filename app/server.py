@@ -32,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import psutil
 
 import rutas
+import codigo
 import lhm
 import arranque
 import configuracion
@@ -205,7 +206,12 @@ def _check(state, title, detail):
 
 
 def welcome_page():
-    url = f"http://{local_ip()}:{PORT}/?pin={PIN}"
+    ip = local_ip()
+    url = f"http://{ip}:{PORT}/?pin={PIN}"
+    try:
+        code = codigo.encode(ip, PIN)
+    except ValueError:
+        code = "—"
     try:
         import io
         import qrcode
@@ -249,7 +255,7 @@ def welcome_page():
 
     with open(rutas.res("web", "bienvenida.html"), encoding="utf-8") as f:
         page = f.read()
-    for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": PIN,
+    for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": PIN, "{{CODE}}": code,
                  "{{CHECKS}}": "".join(checks), "{{DATA}}": html.escape(rutas.DATA)}.items():
         page = page.replace(k, v)
     return page.encode("utf-8")
@@ -628,6 +634,10 @@ if __name__ == "__main__":
     print(f"  GameDeck {VERSION}")
     print(f"  Abre en el iPad:  http://{local_ip()}:{PORT}/?pin={PIN}")
     print(f"  PIN para los botones: {PIN}   (está en pin.txt)")
+    try:
+        print(f"  Código de conexión: {codigo.encode(local_ip(), PIN)}   (escríbelo en claudiocodea.github.io/GameDeck/conectar)")
+    except ValueError:
+        pass
     print("  Minimiza esta ventana; si la cierras, el panel se desconecta.")
     if not is_admin():
         print("  OJO: sin permisos de administrador no habrá FPS.")

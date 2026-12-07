@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conectar · GameDeck</title>
+<meta name="description" content="Escribe el código que muestra GameDeck en tu PC para abrir tu panel.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GameDeck">
+<meta name="theme-color" content="#07090c">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#07090c;--panel:#11161d;--line:#1f2730;--ink:#eef2f6;--mute:#93a0ad;--cpu:#4fc3ff;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+main{width:100%;max-width:440px}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 28px;color:var(--ink);text-decoration:none;font-weight:600}
+.brand img{width:32px;height:32px;border-radius:8px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+p{color:var(--mute);margin:0 0 20px}
+label{display:block;font-weight:600;margin:0 0 8px}
+input{width:100%;min-height:60px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px;text-transform:uppercase;text-align:center;-webkit-appearance:none;appearance:none}
+input:focus{outline:2px solid var(--cpu);outline-offset:2px}
+button{width:100%;min-height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--cpu);color:#04121b;font:600 17px Inter,system-ui,sans-serif;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:disabled{opacity:.5}
+button.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.msg{min-height:24px;margin:12px 0 0;font-size:15px}
+.msg.err{color:var(--bad)}
+.help{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;font-size:15px}
+.help p{margin:0 0 10px}
+.help a{color:var(--cpu)}
+#saved{display:none}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="./"><img src="img/icon.png" alt="">GameDeck</a>
+  <h1>Conecta con tu PC</h1>
+  <p>Escribe el código que muestra GameDeck en tu PC: en su ventana y en la página de bienvenida.</p>
+
+  <div id="saved">
+    <button type="button" id="again">Abrir mi PC (<span id="savedCode"></span>)</button>
+    <button type="button" class="sec" id="other">Usar otro código</button>
+  </div>
+
+  <form id="form" autocomplete="off">
+    <label for="code">Código de conexión</label>
+    <input id="code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="002-ZG7-FB0" maxlength="16" required>
+    <button type="submit">Conectar</button>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div class="help">
+    <p><b>El iPad o celular tiene que estar en el mismo Wi-Fi que tu PC.</b> El código solo sirve dentro de tu casa: la conexión va directo de este dispositivo a tu PC y no pasa por internet.</p>
+    <p>Si dejó de funcionar, puede que tu router le haya dado otra dirección a la PC. Revisa el código nuevo en GameDeck.</p>
+    <p>¿Aún no tienes GameDeck? <a href="./#descargar">Descárgalo aquí</a>.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  // Mismo algoritmo que app/codigo.py
+  var ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  var ADDR_BITS = {0: 16, 1: 24, 2: 20, 3: 32};
+  var PORT = 8080;
+
+  function num(bits) { var v = 0; for (var i = 0; i < bits.length; i++) v = v * 2 + bits[i]; return v; }
+  function check(bits) {
+    var b = bits.slice(); while (b.length % 4) b.push(0);
+    var total = 0;
+    for (var i = 0; i < b.length; i += 4) total += (i / 4 + 1) * num(b.slice(i, i + 4));
+    return total % 16;
+  }
+  function decode(code) {
+    var clean = code.toUpperCase().replace(/[-\s]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    var bits = [];
+    for (var i = 0; i < clean.length; i++) {
+      var v = ALPHABET.indexOf(clean[i]);
+      if (v < 0) throw new Error('El código tiene un carácter que no existe: ' + clean[i]);
+      for (var k = 4; k >= 0; k--) bits.push((v >> k) & 1);
+    }
+    if (bits.length < 2) throw new Error('El código está incompleto.');
+    var kind = num(bits.slice(0, 2));
+    var n = 2 + ADDR_BITS[kind] + 20;
+    if (bits.length < n + 4 || clean.length !== Math.ceil((n + 4) / 5)) throw new Error('El código está incompleto o le sobran letras.');
+    if (check(bits.slice(0, n)) !== num(bits.slice(n, n + 4))) throw new Error('El código no es válido. Revisa que esté bien escrito.');
+    var addr = num(bits.slice(2, 2 + ADDR_BITS[kind]));
+    var pin = num(bits.slice(2 + ADDR_BITS[kind], n));
+    var a = Math.floor(addr / 16777216) % 256, b2 = Math.floor(addr / 65536) % 256, c = Math.floor(addr / 256) % 256, d = addr % 256;
+    var ip = kind === 0 ? '192.168.' + c + '.' + d
+           : kind === 1 ? '10.' + b2 + '.' + c + '.' + d
+           : kind === 2 ? '172.' + (16 + b2) + '.' + c + '.' + d
+           : a + '.' + b2 + '.' + c + '.' + d;
+    return {ip: ip, pin: ('00000' + pin).slice(-6)};
+  }
+  window.gdDecode = decode;
+
+  var form = document.getElementById('form'), input = document.getElementById('code'), msg = document.getElementById('msg');
+  function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function go(code) {
+    var r = decode(code);
+    store('gamedeck-codigo', code.toUpperCase());
+    msg.className = 'msg'; msg.textContent = 'Conectando con tu PC…';
+    location.href = 'http://' + r.ip + ':' + PORT + '/?pin=' + r.pin;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    try { go(input.value.trim()); }
+    catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  });
+
+  var saved = read('gamedeck-codigo');
+  var fromLink = new URLSearchParams(location.search).get('c');
+  if (fromLink) { input.value = fromLink; }
+  else if (saved) {
+    document.getElementById('savedCode').textContent = saved;
+    document.getElementById('saved').style.display = 'block';
+    form.style.display = 'none';
+    document.getElementById('again').addEventListener('click', function () {
+      try { go(saved); } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+    });
+    document.getElementById('other').addEventListener('click', function () {
+      store('gamedeck-codigo', null);
+      document.getElementById('saved').style.display = 'none';
+      form.style.display = 'block'; input.focus();
+    });
+  }
+})();
+</script>
+</body>
+</html>
