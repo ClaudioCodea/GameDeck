@@ -182,7 +182,8 @@ class Supervisor:
         base = statistics.median(self._recent_ft) if len(self._recent_ft) >= 30 else None
         new_stutters = 0
         for ft_t, ms in frames:
-            if base and ms >= STUTTER_MIN_MS and ms >= base * STUTTER_FACTOR:
+            # Solo en juegos: en el escritorio o el navegador los cuadros son irregulares por naturaleza.
+            if game and base and ms >= STUTTER_MIN_MS and ms >= base * STUTTER_FACTOR:
                 self.stutters.append([round(ft_t, 2), round(ms, 1), app])
                 new_stutters += 1
             self._recent_ft.append(ms)
@@ -246,7 +247,7 @@ class Supervisor:
             low = self._cpu_clock_max and cpu_clock < self._cpu_clock_max * 0.75
             conds["cpu_throttle"] = (bool(hot and busy and low),
                                      f"El CPU bajó su velocidad a {cpu_clock / 1000:.1f} GHz por calor ({cpu_t:.0f} °C)." if cpu_t else "")
-        if cfg["tirones"]:
+        if cfg["tirones"] and self.session:
             recent = sum(1 for s in self.stutters if t - s[0] <= 10)
             conds["tirones"] = (recent >= 5, f"{recent} tirones en los últimos 10 segundos.")
         for kind, (active, msg) in conds.items():
