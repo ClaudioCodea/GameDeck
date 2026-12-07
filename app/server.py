@@ -38,7 +38,7 @@ import juego
 import componentes
 
 PORT = 8080
-VERSION = "1.0.0"
+VERSION = "1.0.2"
 
 # ---------------------------------------------------------------- GPU (NVIDIA)
 try:

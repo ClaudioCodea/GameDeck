@@ -87,8 +87,18 @@ def _close_fallback(pids, wins, wait=4.0):
     if not any(psutil.pid_exists(p) for p in pids):
         return
     try:
+        import ctypes.wintypes as wt
+
         _focus(wins[0])
-        time.sleep(0.3)
+        time.sleep(0.4)
+        # Solo si el juego quedó al frente: un Alt+F4 en otra ventana (o en el escritorio,
+        # que abre "Apagar Windows") sería peligroso.
+        u = _user32()
+        pid = wt.DWORD()
+        u.GetWindowThreadProcessId(u.GetForegroundWindow(), ctypes.byref(pid))
+        if pid.value not in pids:
+            print("[Juego] cerrar: el juego no quedó al frente; no mando Alt+F4 (usa Forzar cierre)")
+            return
         _press(0x12, 0x73)  # Alt + F4
     except Exception as e:
         print(f"[Juego] cerrar: {e}")

@@ -326,7 +326,9 @@ def do(op, data):
     elif op == "mic_mute":
         run(mic_toggle)
     elif op == "bt_power":
-        bt_set_power(bool(data.get("on")))
+        on = bool(data.get("on"))
+        bt_set_power(on)
+        _bt["data"] = dict(_bt["data"], on=on)  # el panel lo ve al instante
         _bt["t"] = 0
     elif op == "bt_disconnect":
         dev_id = data.get("id")
