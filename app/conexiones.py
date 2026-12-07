@@ -91,7 +91,10 @@ def _mic():
     from comtypes import CLSCTX_ALL
     from pycaw.pycaw import IAudioEndpointVolume
 
-    dev = _enum().GetDefaultAudioEndpoint(CAPTURE, 0)
+    try:
+        dev = _enum().GetDefaultAudioEndpoint(CAPTURE, 0)
+    except Exception:
+        raise ValueError("No hay ningún micrófono conectado")
     iface = dev.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
     return ctypes.cast(iface, ctypes.POINTER(IAudioEndpointVolume))
 
@@ -264,6 +267,35 @@ def _refresh_bt():
         _bt["t"], _bt["busy"] = time.time(), False
 
 
+def bt_set_power(on, wait=12):
+    """Enciende o apaga el Bluetooth.
+
+    Radio.SetStateAsync se queda colgado si lo llama un proceso con permisos de
+    administrador (como GameDeck), así que el cambio lo hace un PowerShell lanzado
+    por explorer.exe, que corre con los permisos normales del usuario.
+    """
+    import tempfile
+
+    folder = os.path.join(tempfile.gettempdir(), "GameDeck")
+    os.makedirs(folder, exist_ok=True)
+    name = "bt_encender" if on else "bt_apagar"
+    ps1, bat = os.path.join(folder, name + ".ps1"), os.path.join(folder, name + ".bat")
+    with open(ps1, "w", encoding="utf-8-sig") as f:
+        f.write(PS_POWER.replace("$env:BT_ON -eq '1'", "$true" if on else "$false"))
+    with open(bat, "w", encoding="ascii", newline="\r\n") as f:
+        f.write('@start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%s"\n' % ps1)
+    subprocess.Popen(["explorer.exe", bat])
+    end = time.time() + wait
+    while time.time() < end:
+        time.sleep(1.5)
+        try:
+            if json.loads(_ps(PS_STATUS, timeout=10) or "{}").get("on") is on:
+                return
+        except Exception:
+            pass
+    raise ValueError("Windows no cambió el Bluetooth. Inténtalo desde la configuración de Windows.")
+
+
 def bt_status(max_age=8):
     # Se consulta solo cuando el iPad tiene abierta la pestaña, y en segundo plano
     if time.time() - _bt["t"] > max_age and not _bt["busy"]:
@@ -294,7 +326,7 @@ def do(op, data):
     elif op == "mic_mute":
         run(mic_toggle)
     elif op == "bt_power":
-        _ps(PS_POWER, {"BT_ON": "1" if data.get("on") else "0"})
+        bt_set_power(bool(data.get("on")))
         _bt["t"] = 0
     elif op == "bt_disconnect":
         dev_id = data.get("id")

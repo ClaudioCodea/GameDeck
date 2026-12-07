@@ -59,6 +59,41 @@ def _press(*codes):
         time.sleep(0.02)
 
 
+def gamebar_installed():
+    """Las teclas Win+G / Win+Alt+R / Win+Alt+G las atiende Xbox Game Bar (protocolo ms-gamebar)."""
+    try:
+        import winreg
+    except ImportError:
+        return True  # fuera de Windows no aplica
+    try:
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "ms-gamebar"))
+        return True
+    except OSError:
+        return False
+
+
+GAMEBAR_COMBOS = ({"win", "g"}, {"win", "alt", "r"}, {"win", "alt", "g"})
+GAMEBAR_MSG = "Xbox Game Bar no está instalada. Instálala gratis desde Microsoft Store para grabar."
+
+
+def check_gamebar(keys):
+    if {str(k).lower() for k in keys} in GAMEBAR_COMBOS and not gamebar_installed():
+        raise ValueError(GAMEBAR_MSG)
+
+
+def _close_fallback(pids, wins, wait=4.0):
+    """Algunos juegos (p. ej. Source) ignoran WM_CLOSE: si siguen abiertos, Alt+F4 a su ventana."""
+    time.sleep(wait)
+    if not any(psutil.pid_exists(p) for p in pids):
+        return
+    try:
+        _focus(wins[0])
+        time.sleep(0.3)
+        _press(0x12, 0x73)  # Alt + F4
+    except Exception as e:
+        print(f"[Juego] cerrar: {e}")
+
+
 # ---------------------------------------------------------------- Audio del juego
 def _sessions(pids):
     from pycaw.pycaw import AudioUtilities
@@ -185,6 +220,8 @@ class GameWatcher(threading.Thread):
             _press(0x5B, 0x2C)  # Win + Impr Pant
             return
         if op == "grabar":
+            if not gamebar_installed():
+                raise ValueError(GAMEBAR_MSG)
             _press(0x5B, 0x12, ord("R"))  # Win + Alt + R
             return
         wins = windows_for(pids)
@@ -203,5 +240,6 @@ class GameWatcher(threading.Thread):
         elif op == "cerrar":
             for w in wins:
                 u.PostMessageW(w, 0x10, 0, 0)  # WM_CLOSE: el juego cierra normal
+            threading.Thread(target=_close_fallback, args=(pids, wins), daemon=True).start()
         else:
             raise ValueError("operación desconocida")

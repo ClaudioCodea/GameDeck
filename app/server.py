@@ -333,6 +333,7 @@ def get_cover(b):
 
 def run_action(b):
     if "teclas" in b:
+        juego.check_gamebar(b["teclas"])
         press(b["teclas"])
     elif "abrir" in b:
         # explorer.exe abre el enlace o programa SIN permisos de administrador
