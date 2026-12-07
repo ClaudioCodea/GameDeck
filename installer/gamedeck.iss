@@ -84,6 +84,8 @@ begin
   { Al actualizar: cerrar la copia abierta (ventiladores a automático) para poder reemplazar archivos }
   if FileExists(ExpandConstant('{app}\{#MyAppExe}')) then
     Exec(ExpandConstant('{app}\{#MyAppExe}'), '--detener', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { Una copia abierta desde otra carpeta (versión portátil) también ocuparía el puerto }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im {#MyAppExe}', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

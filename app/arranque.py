@@ -33,7 +33,10 @@ def kill_old():
         if p.info["pid"] in keep:
             continue
         try:
-            same_exe = rutas.FROZEN and os.path.normcase(p.info.get("exe") or "") == exe
+            # cualquier GameDeck.exe, aunque esté en otra carpeta (versión portátil o instalación vieja):
+            # si no, la copia nueva no puede abrir el puerto 8080.
+            other = os.path.normcase(p.info.get("exe") or "")
+            same_exe = rutas.FROZEN and (other == exe or os.path.basename(other) == os.path.basename(exe))
             dev = (not rutas.FROZEN) and "server.py" in " ".join(p.info.get("cmdline") or []) \
                 and "python" in (p.info.get("exe") or "").lower()
             if same_exe or dev:
