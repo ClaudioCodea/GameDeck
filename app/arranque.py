@@ -58,22 +58,42 @@ def firewall(port):
 
 
 def startup_task():
-    """Tarea programada: abre el programa al iniciar sesión, con permisos y sin preguntar."""
+    """Tarea programada: abre el programa al iniciar sesión, con permisos y sin preguntar.
+
+    PowerShell se puede quedar colgado al registrar la tarea si corre sin consola y con la
+    salida redirigida, así que el script se guarda en un .ps1 y se corre en su propia
+    ventana (oculta), que deja el resultado en arranque.log.
+    """
     if not rutas.FROZEN:
         return  # en desarrollo lo hace iniciar.bat
     exe = sys.executable.replace("'", "''")
-    script = f"""
-$user = "$env:USERDOMAIN\\$env:USERNAME"
-$a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c start "" /min "{exe}"'
-$t = New-ScheduledTaskTrigger -AtLogOn -User $user
-$t.Delay = 'PT30S'
-$p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
-$s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
-Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null
-""" + "".join(f"Unregister-ScheduledTask -TaskName '{old}' -Confirm:$false -ErrorAction SilentlyContinue\n"
-              for old in LEGACY_TASKS)
-    r = _ps(script)
-    print("[Arranque] Inicio automático " + ("listo" if r.returncode == 0 else "no se pudo configurar"))
+    log = rutas.app("arranque.log").replace("'", "''")
+    ps1 = rutas.app("arranque.ps1")
+    unregister = "".join(f"  Unregister-ScheduledTask -TaskName '{old}' -Confirm:$false -ErrorAction SilentlyContinue\n"
+                         for old in LEGACY_TASKS if old != TASK)
+    script = f"""$log = '{log}'
+try {{
+  $user = "$env:USERDOMAIN\\$env:USERNAME"
+  $a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c start "" /min "{exe}"'
+  $t = New-ScheduledTaskTrigger -AtLogOn -User $user
+  $t.Delay = 'PT30S'
+  $p = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
+  $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+  Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Principal $p -Settings $s -Force | Out-Null
+{unregister}  "$(Get-Date) OK: inicio automatico listo para $user" | Out-File $log -Append -Encoding utf8
+}} catch {{
+  "$(Get-Date) ERROR inicio automatico: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8
+}}
+"""
+    try:
+        with open(ps1, "w", encoding="utf-8-sig") as f:
+            f.write(script)
+        subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+                          "-File", ps1], creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print("[Arranque] Configurando inicio automático (resultado en arranque.log)")
+    except OSError as e:
+        print(f"[Arranque] No pude configurar el inicio automático: {e}")
 
 
 def start_lhm():
