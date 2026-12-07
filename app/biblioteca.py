@@ -184,7 +184,7 @@ def _libraries():
 
 
 def steam_updates():
-    """{appid: {"estado": "actualizando"|"pendiente", "progreso": 0-100|None}} de los juegos con actualización."""
+    """{appid: {"estado": "actualizando"|"pausada"|"pendiente", "progreso": 0-100|None}} de los juegos con actualización."""
     _, libs = _libraries()
     out = {}
     for lib in libs:
@@ -201,8 +201,13 @@ def steam_updates():
             except ValueError:
                 continue
             aid = g("appid")
-            if flags & 1024 or (to_dl and done < to_dl and flags != 4):
-                out[aid] = {"estado": "actualizando", "progreso": round(done / to_dl * 100) if to_dl else None}
+            prog = round(done / to_dl * 100) if to_dl else None
+            # Banderas de Steam: 2 falta actualizar, 256 actualizando, 512 en pausa,
+            # 1048576 descargando, 2097152 preparando, 4194304 aplicando
+            if flags & (256 | 1048576 | 2097152 | 4194304):
+                out[aid] = {"estado": "actualizando", "progreso": prog}
+            elif flags & 512:
+                out[aid] = {"estado": "pausada", "progreso": prog or None}
             elif flags & 2:
                 out[aid] = {"estado": "pendiente", "progreso": None}
     return out

@@ -426,7 +426,7 @@ const playTxt = h => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : (h < 10 
 const cvHtml = b => { const L = lib.juegos[b.id] || {}; return `<button class="cv" data-id="${esc(b.id)}" data-label="${esc(b.label)}" data-confirm="${b.confirm ? 1 : ''}" data-game="${b.game ? 1 : ''}" aria-label="${esc(b.label)}" style="--h:${hue(b.label)}">
   <span class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.icon] || ICONS.gamepad}"/></svg><span>${esc(b.label)}</span></span>
   ${mode === 'demo' ? (b.src ? `<img alt="" src="${esc(b.src)}">` : '') : `<img alt="" src="portada/${encodeURIComponent(b.id)}?v=${encodeURIComponent(cfgVersion || '')}"${b.pos ? ` style="object-position:${esc(b.pos)}"` : ''}>`}
-  ${L.estado === 'actualizando' ? `<span class="upd">Actualizando${ok(L.progreso) ? ' ' + L.progreso + ' %' : '…'}</span>` : L.estado === 'pendiente' ? '<span class="upd">Actualización pendiente</span>' : ''}
+  ${L.estado === 'actualizando' ? `<span class="upd">Actualizando${ok(L.progreso) ? ' ' + L.progreso + ' %' : '…'}</span>` : L.estado === 'pausada' ? `<span class="upd">Actualización en pausa${ok(L.progreso) ? ' ' + L.progreso + ' %' : ''}</span>` : L.estado === 'pendiente' ? '<span class="upd">Actualización pendiente</span>' : ''}
   ${ok(L.horas) && L.horas > 0 ? `<span class="badge">${playTxt(L.horas)}</span>` : ''}</button>`; };
 function cells(level) {
   const n = {vacía: 0, baja: 1, media: 2, llena: 4, cable: 4}[level];
@@ -823,15 +823,15 @@ function sumStats(p) {
   return `<div class="stat4">${it('FPS promedio', fmt(p.fps))}${it('1 % bajo', fmt(p.bajo1))}${it('0.1 % bajo', fmt(p.bajo01))}${it('Tirones', p.tirones)}
     ${it('CPU máx.', fmt(p.cpu_max), '°C')}${it('GPU máx.', fmt(p.gpu_max), '°C')}${it('VRAM máx.', fmt(p.vram_max), '%')}${it('Alertas', p.alertas)}</div>`;
 }
-function sumCard(p, live) {
+function sumCard(p, live, pre = 'cS_') {
   return `<div class="card"><div class="row"><b>${esc(p.juego || 'Partida')}</b><span class="k">${live ? 'Jugando ahora · ' : ''}${durTxt(p.segundos)}${live ? '' : ' · terminó ' + hhmm(p.fin)}</span></div>
-    ${sumStats(p)}<div class="chart" style="height:110px"><canvas id="cS_${esc(p.id)}"></canvas></div>
+    ${sumStats(p)}<div class="chart" style="height:110px"><canvas id="${pre}${esc(p.id)}"></canvas></div>
     ${live ? '' : `<p class="note" style="margin:0">Se borra a las ${hhmm(p.fin + (supData ? supData.conserva : 900))}</p>`}</div>`;
 }
-function drawSum(p) {
+function drawSum(p, pre = 'cS_') {
   const pts = p.puntos || []; if (!pts.length) return;
   const t0 = p.inicio, t1 = Math.max(p.fin, t0 + 60);
-  plot('cS_' + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
+  plot(pre + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
     series: [{pts: pts.map(q => [q[0], q[1]]), color: '--fps'}]});
 }
 function supHtml() {
@@ -888,8 +888,8 @@ async function showSummary(id) {
   await loadSup();
   const p = supData && (supData.partidas || []).find(x => x.id === id);
   if (!p) return;
-  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p)}<div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button><button class="sbtn pri" data-sh="close">Listo</button></div>`);
-  drawSum(p);
+  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p, false, 'cX_')}<div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button><button class="sbtn pri" data-sh="close">Listo</button></div>`);
+  drawSum(p, 'cX_');
 }
 
 // ---------- Perfiles por juego
