@@ -84,3 +84,15 @@ def gpu(t):
                 return {"name": g["name"], "usage": g.get("usage"), "temp": g.get("temp"),
                         "vram_used": mb(g.get("used")), "vram_total": mb(g.get("total"))}
     return None
+
+
+def cpu_clock(t):
+    """Reloj promedio de los núcleos del CPU en MHz (para saber si está bajando su velocidad)."""
+    vals = []
+    for path, n in sensors(t):
+        sid = n["SensorId"]
+        if "/clock/" in sid and ("cpu" in sid.split("/")[1]) and str(n.get("Text", "")).startswith("CPU Core"):
+            v = num(n.get("Value"))
+            if v:
+                vals.append(v)
+    return sum(vals) / len(vals) if vals else None

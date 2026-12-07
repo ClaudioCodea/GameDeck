@@ -34,11 +34,14 @@ import psutil
 import rutas
 import codigo
 import lhm
+import biblioteca
 import arranque
 import configuracion
 import conexiones
 import juego
 import componentes
+import perfiles
+import supervision
 
 PORT = 8080
 VERSION = "1.0.3"
@@ -141,6 +144,13 @@ class FpsReader(threading.Thread):
                     self.frames.popleft()
         raise RuntimeError("PresentMon se cerró")
 
+    def since(self, app, t0):
+        """Frametimes [(tiempo, ms)] de una app posteriores a t0."""
+        if not app:
+            return []
+        with self.lock:
+            return [(t, ms) for t, a, ms in self.frames if t > t0 and a == app]
+
     def snapshot(self):
         now = time.time()
         with self.lock:
@@ -166,12 +176,45 @@ class FpsReader(threading.Thread):
 
 # --------------------------------------------------------------------- Muestreo
 STATE = {}
+SUP = supervision.Supervisor()
+SUP.on_game_start = perfiles.on_game_start
+SUP.on_game_end = perfiles.on_game_end
+
+# Motivos por los que una GPU NVIDIA baja su velocidad (NVML)
+_THROTTLE = ((0x40, "calor"), (0x20, "calor"), (0x08, "una protección del hardware"), (0x80, "falta de energía"))
+
+
+def gpu_throttle(usage):
+    if GPU is None or (usage or 0) < 30:
+        return None
+    fn = getattr(pynvml, "nvmlDeviceGetCurrentClocksEventReasons", None) or \
+        getattr(pynvml, "nvmlDeviceGetCurrentClocksThrottleReasons", None)
+    if not fn:
+        return None
+    try:
+        r = fn(GPU)
+    except Exception:
+        return None
+    names = []
+    for bit, name in _THROTTLE:
+        if r & bit and name not in names:
+            names.append(name)
+    return " y ".join(names) or None
+
+
+def game_key(g):
+    """Clave estable del juego abierto (steam:500, xbox:..., o el nombre del botón si lo pusiste a mano)."""
+    if not g:
+        return None
+    b = buttons()["byid"].get(g.get("id")) or {}
+    return b.get("clave") or "boton:" + str(b.get("texto") or g.get("label") or "")
 
 
 def sampler(fps):
     name = cpu_name()
     psutil.cpu_percent(None)
     global STATE
+    last_ft = 0.0
     while True:
         t0 = time.time()
         vm = psutil.virtual_memory()
@@ -196,6 +239,14 @@ def sampler(fps):
             "fps": fps.snapshot(),
             "t": time.time(),
         }
+        try:
+            g = WATCHER.current
+            frames = fps.since(STATE["fps"].get("app"), last_ft)
+            if frames:
+                last_ft = frames[-1][0]
+            SUP.tick(STATE, frames, g, game_key(g), gpu_throttle(gpu.get("usage")), lhm.cpu_clock(tree))
+        except Exception as e:
+            print(f"[Supervisión] {e}")
         time.sleep(max(0.0, 1 - (time.time() - t0)))
 
 
@@ -261,6 +312,51 @@ def welcome_page():
     return page.encode("utf-8")
 
 
+# ------------------------------------------------------------ Biblioteca
+_lib = {"t": 0, "data": None}
+
+
+def library_info():
+    """Por botón de juego: horas jugadas, última vez y si Steam lo está actualizando. Se calcula cada 20 s."""
+    if _lib["data"] is not None and time.time() - _lib["t"] < 20:
+        return _lib["data"]
+    try:
+        steam_time = biblioteca.steam_playtime()
+    except Exception:
+        steam_time = {}
+    try:
+        updates = biblioteca.steam_updates()
+    except Exception:
+        updates = {}
+    own = supervision.load_stats()
+    info = {}
+    for bid, b in buttons()["byid"].items():
+        if not b.get("carpeta") and not b.get("clave"):
+            continue
+        key = b.get("clave") or "boton:" + str(b.get("texto", ""))
+        mine = own.get(key) or {}
+        secs, last = mine.get("segundos", 0), mine.get("ultima", 0)
+        if key.startswith("steam:"):
+            st = steam_time.get(key[6:]) or {}
+            secs = max(secs, st.get("minutos", 0) * 60)
+            last = max(last, st.get("ultima", 0))
+            up = updates.get(key[6:])
+        else:
+            up = None
+        e = {}
+        if secs:
+            e["horas"] = round(secs / 3600, 1)
+        if last:
+            e["ultima"] = last
+        if up:
+            e.update(up)
+        if e:
+            info[bid] = e
+    recientes = sorted((bid for bid in info if info[bid].get("ultima")), key=lambda b: -info[b]["ultima"])[:6]
+    _lib.update(t=time.time(), data={"juegos": info, "recientes": recientes})
+    return _lib["data"]
+
+
 # ------------------------------------------------------------ Botones y acciones
 CONFIG = configuracion.CONFIG
 PIN_FILE = rutas.data("pin.txt")
@@ -322,6 +418,10 @@ VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B, "tab": 0x09, "esc":
       "vol_up": 0xAF, "vol_down": 0xAE, "mute": 0xAD,
       "media_next": 0xB0, "media_prev": 0xB1, "media_stop": 0xB2, "media_play": 0xB3}
 VK.update({f"f{i}": 0x6F + i for i in range(1, 25)})
+# Nombres en español para el editor de botones
+VK.update({"espacio": 0x20, "supr": 0x2E, "borrar": 0x08, "inicio": 0x24, "fin": 0x23, "arriba": 0x26,
+           "abajo": 0x28, "izquierda": 0x25, "derecha": 0x27, "imprpant": 0x2C, "intro": 0x0D,
+           "control": 0x11, "mayus": 0x10, "windows": 0x5B})
 EXTENDED = {0x5B, 0x2E, 0x2D, 0x24, 0x23, 0x21, 0x22, 0x25, 0x26, 0x27, 0x28,
             0xAD, 0xAE, 0xAF, 0xB0, 0xB1, 0xB2, 0xB3}
 
@@ -517,7 +617,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/config":
             self.send(200, {"games": configuracion.games_settings(), "version": VERSION})
         elif path == "/api/stats":
-            self.send(200, dict(STATE, cfg=buttons()["mtime"], game=WATCHER.current))
+            g = WATCHER.current
+            self.send(200, dict(STATE, cfg=buttons()["mtime"], game=dict(g, clave=game_key(g)) if g else None, **SUP.live()))
         elif path == "/api/buttons":
             b = buttons()
             self.send(200, {"version": b["mtime"], "groups": b["groups"]})
@@ -536,6 +637,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(404, {"error": "sin portada"})
         elif path == "/api/hw":
             self.send(200, componentes.snapshot())
+        elif path == "/api/supervision":
+            self.send(200, SUP.report())
+        elif path == "/api/biblioteca":
+            self.send(200, library_info())
+        elif path == "/api/editor":
+            self.send(200, configuracion.editor_view())
+        elif path == "/api/perfiles":
+            self.send(200, {"perfiles": perfiles.all_profiles(), "opciones": perfiles.options(),
+                            "juegos": [{"clave": game_key({"id": bid}), "texto": b.get("texto")}
+                                       for bid, b in buttons()["byid"].items() if b.get("carpeta") or b.get("clave")]})
         elif path == "/api/devices":
             self.send(200, conexiones.snapshot())
         else:
@@ -545,7 +656,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._guard():
             return
         path = self.path.split("?")[0]
-        if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config"):
+        if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config",
+                        "/api/supervision", "/api/perfil"):
             return self.send(404, {"error": "no encontrado"})
         try:
             n = int(self.headers.get("Content-Length", 0))
@@ -565,11 +677,30 @@ class Handler(BaseHTTPRequestHandler):
                     configuracion.rescan()
                 elif op == "visible":
                     configuracion.set_visible(str(data.get("clave")), bool(data.get("visible")))
+                elif op and (op.startswith("btn_") or op.startswith("group_")):
+                    configuracion.edit(op, data, vk_code)
                 else:
                     raise ValueError("operación desconocida")
             except Exception as e:
                 return self.send(500, {"error": str(e)})
             return self.send(200, {"ok": True})
+        if path == "/api/supervision":
+            try:
+                if data.get("op") == "alertas":
+                    supervision.set_alert_config(data)
+                elif data.get("op") == "borrar":
+                    SUP.clear()
+                else:
+                    raise ValueError("operación desconocida")
+            except Exception as e:
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/perfil":
+            try:
+                p = perfiles.save(str(data.get("clave") or ""), data.get("perfil") or {})
+            except Exception as e:
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True, "perfil": p})
         if path == "/api/hw":
             try:
                 componentes.do(data)
@@ -629,6 +760,7 @@ if __name__ == "__main__":
     fps = FpsReader()
     fps.start()
     WATCHER.start()
+    threading.Timer(15, perfiles.restore_leftover, args=(lambda: WATCHER.current is not None,)).start()
     threading.Thread(target=sampler, args=(fps,), daemon=True).start()
     print("=" * 52)
     print(f"  GameDeck {VERSION}")

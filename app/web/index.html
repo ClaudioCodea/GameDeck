@@ -61,7 +61,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .mv{font-size:26px;white-space:nowrap}
 .hint{color:var(--warn);font-size:13px}
 .ctl{grid-area:ctl;gap:14px;overflow:auto}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:6px;gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));grid-gap:6px;gap:6px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{-webkit-appearance:none;appearance:none;font:500 15px/1 Inter,system-ui,sans-serif;color:var(--mute);background:transparent;border:1px solid transparent;border-radius:11px;min-height:44px;padding:0 14px;cursor:pointer}
 .tab.on{color:var(--ink);background:var(--key);border-color:var(--line)}
@@ -161,9 +161,53 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .pin input{font:600 20px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.2em;width:9em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .pin input:focus{outline:2px solid var(--cpu)}
 .pin button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--cpu);color:#04121b;cursor:pointer}
+/* Hojas (resúmenes y editores) */
+.sheetBg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.sheetBg.show{display:flex}
+.sheet{width:100%;max-width:600px;max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;-webkit-user-select:text;user-select:text}
+.sheet h3{margin:0;font:600 26px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.sheetBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sbtn.pri{background:var(--cpu);border-color:var(--cpu);color:#04121b;font-weight:600}
+@media (min-width:700px){.sheetBg{align-items:center}}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label{font-size:13px;color:var(--mute)}
+.inp{font:16px Inter,system-ui,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%;-webkit-appearance:none;appearance:none}
+.inp:focus{outline:2px solid var(--cpu)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));grid-gap:6px;gap:6px}
+.icons button{-webkit-appearance:none;appearance:none;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);cursor:pointer}
+.icons button.on{border-color:var(--cpu);color:var(--cpu)}
+.icons svg,.edrow svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.edrow{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px 8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--key)}
+.edrow .nm{flex:1;overflow:hidden}
+.edrow .nm b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edrow .nm small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edrow .sbtn{min-height:38px;padding:0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips .sbtn.on{border-color:var(--cpu);color:var(--cpu)}
+/* Supervisión */
+.chart{position:relative;height:150px}
+.chart canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
+.stat4{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-gap:8px;gap:8px}
+.stat4>div{background:var(--key);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat4 .n{font-size:30px;display:block;margin-top:4px}
+.alrow{display:flex;gap:12px;align-items:baseline;padding:10px 12px;border-radius:12px;background:var(--key);border:1px solid var(--line);border-left:3px solid var(--hot)}
+.alrow span{flex:1}
+.alrow time{color:var(--mute);font-size:13px;white-space:nowrap}
+.card{padding:14px;border-radius:14px;background:var(--key);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.card .row b{font:600 22px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper .st{font:600 22px/1 "Barlow Condensed",system-ui,sans-serif;min-width:3.4em;text-align:center}
+.ftTrace{min-height:46px}
+/* Biblioteca */
+.covers.rec{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+.cv .badge{position:absolute;right:8px;top:8px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
+.cv .upd~.badge{top:34px}
+.cv .upd{position:absolute;left:0;right:0;top:0;padding:5px 8px;background:rgba(255,176,32,.94);color:#1a1200;font-size:12px;font-weight:600;text-align:left}
 @media (min-width:981px) and (orientation:landscape){.app{height:100%;min-height:0}}
 @supports not (aspect-ratio:1/1){.cv,.gmCover{height:0;padding-bottom:150%}}
-.nogap .p>*+*,.nogap .pane>*+*,.nogap .list>*+*,.nogap .fpsSide>*+*,.nogap .gmInfo>*+*,.nogap .fan>*+*{margin-top:10px}
+.nogap .p>*+*,.nogap .pane>*+*,.nogap .list>*+*,.nogap .fpsSide>*+*,.nogap .gmInfo>*+*,.nogap .fan>*+*,.nogap .sheet>*+*,.nogap .field>*+*,.nogap .card>*+*{margin-top:10px}
+.nogap .edrow>*+*,.nogap .chips>*+*,.nogap .sheetBtns>*+*,.nogap .alrow>*+*,.nogap .stepper>*+*{margin-left:8px}
 .nogap .key>*+*{margin-top:8px}
 .nogap .top>*+*,.nogap .head>*+*,.nogap .stats>*+*,.nogap .fpsMeta>*+*,.nogap .legend>*+*,.nogap .row>*+*,.nogap .chip>*+*,.nogap .opt>*+*,.nogap .mic>*+*,.nogap .btrow>*+*,.nogap .fanCtl>*+*,.nogap .fanNums>*+*,.nogap .swl>*+*,.nogap .rn>*+*,.nogap .gmRow>*+*,.nogap .back>*+*,.nogap .pin>*+*,.nogap .pill>*+*,.nogap .live>*+*{margin-left:10px}
 .nogap .fanCtl input[type=range]{margin-left:0;margin-top:6px}
@@ -191,6 +235,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
           <div><div class="k">Frametime</div><div class="n kv" id="ft">--<span class="u">ms</span></div></div>
         </div>
         <div class="trace"><canvas id="cFps"></canvas></div>
+        <div class="k">Frametime · últimos 10 s <span id="ftInfo"></span></div>
+        <div class="trace ftTrace"><canvas id="cFt"></canvas></div>
         <div class="hint" id="fpsHint"></div>
       </div>
     </section>
@@ -239,6 +285,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     <div class="toast" id="toast" aria-live="polite"></div>
   </section>
 </main>
+<div class="sheetBg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script>
 {
@@ -284,7 +331,10 @@ const ICONS = {
   full: 'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5',
   front: 'M4 6h12v12H4z M8 2h12v12',
   close: 'M6 6l12 12 M18 6L6 18',
-  stop: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18 M8 8l8 8'
+  stop: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18 M8 8l8 8',
+  tune: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4',
+  bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'
 };
 const DANGER = new Set(['power', 'moon', 'close', 'stop']);
 
@@ -337,22 +387,24 @@ $('pinForm').addEventListener('submit', e => {
 // ---------- Panel de control: pestañas, botones y conexiones
 let toastT, groups = [], tab = 'g0', dev = null, sliding = false;
 try { tab = localStorage.getItem('pctab') || 'g0'; } catch (e) {}
-function toast(msg, cls = '') {
+function toast(msg, cls = '', ms = 2500) {
   const t = $('toast'); t.textContent = msg; t.className = 'toast ' + cls; t.style.opacity = 1;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; }, 2500);
+  clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; }, ms);
 }
 function needPin() { $('pinForm').classList.add('show'); $('pinIn').focus(); }
 function setGroups(g) { groups = g; if (tab[0] === 'g' && !groups[+tab.slice(1)]) tab = 'g0'; renderTabs(); renderPane(); }
 function renderTabs() {
   const items = groups.map((g, i) => ['g' + i, g.title]);
-  items.splice(Math.min(2, items.length), 0, ['conn', 'Conexiones'], ['hw', 'Componentes']);
+  items.splice(Math.min(2, items.length), 0, ['conn', 'Conexiones'], ['hw', 'Componentes'], ['sup', 'Supervisión']);
   items.push(['cfg', 'Ajustes']);
   $('tabs').innerHTML = items.map(([k, t]) => `<button class="tab${k === tab ? ' on' : ''}" role="tab" aria-selected="${k === tab}" data-tab="${k}">${esc(t)}</button>`).join('');
 }
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   tab = b.dataset.tab; try { localStorage.setItem('pctab', tab); } catch (er) {}
-  renderTabs(); renderPane(); if (wantsDevices()) loadDevices(); if (tab === 'hw') loadHw(); if (tab === 'cfg') loadCfg();
+  editing = false;
+  renderTabs(); renderPane(); if (wantsDevices()) loadDevices(); if (tab === 'hw') loadHw(); if (tab === 'cfg') { loadCfg(); loadProfiles(); }
+  if (tab === 'sup') loadSup(); if ((curGroup() || {}).show === 'juego') loadLib();
 });
 const curGroup = () => tab[0] === 'g' ? groups[+tab.slice(1)] : null;
 const wantsDevices = () => tab === 'conn' || (curGroup() || {}).show === 'microfono';
@@ -367,9 +419,12 @@ const keyHtml = b => `<button class="key${DANGER.has(b.icon) ? ' danger' : ''}" 
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.icon] || ICONS.key}"/></svg><span>${esc(b.label)}</span></button>`;
 
 const hue = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-const cvHtml = b => `<button class="cv" data-id="${esc(b.id)}" data-label="${esc(b.label)}" data-confirm="${b.confirm ? 1 : ''}" data-game="${b.game ? 1 : ''}" aria-label="${esc(b.label)}" style="--h:${hue(b.label)}">
+const playTxt = h => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : (h < 10 ? h.toFixed(1).replace('.0', '') : Math.round(h)) + ' h';
+const cvHtml = b => { const L = lib.juegos[b.id] || {}; return `<button class="cv" data-id="${esc(b.id)}" data-label="${esc(b.label)}" data-confirm="${b.confirm ? 1 : ''}" data-game="${b.game ? 1 : ''}" aria-label="${esc(b.label)}" style="--h:${hue(b.label)}">
   <span class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.icon] || ICONS.gamepad}"/></svg><span>${esc(b.label)}</span></span>
-  ${mode === 'demo' ? (b.src ? `<img alt="" src="${esc(b.src)}">` : '') : `<img alt="" src="portada/${encodeURIComponent(b.id)}?v=${encodeURIComponent(cfgVersion || '')}"${b.pos ? ` style="object-position:${esc(b.pos)}"` : ''}>`}</button>`;
+  ${mode === 'demo' ? (b.src ? `<img alt="" src="${esc(b.src)}">` : '') : `<img alt="" src="portada/${encodeURIComponent(b.id)}?v=${encodeURIComponent(cfgVersion || '')}"${b.pos ? ` style="object-position:${esc(b.pos)}"` : ''}>`}
+  ${L.estado === 'actualizando' ? `<span class="upd">Actualizando${ok(L.progreso) ? ' ' + L.progreso + ' %' : '…'}</span>` : L.estado === 'pendiente' ? '<span class="upd">Actualización pendiente</span>' : ''}
+  ${ok(L.horas) && L.horas > 0 ? `<span class="badge">${playTxt(L.horas)}</span>` : ''}</button>`; };
 function cells(level) {
   const n = {vacía: 0, baja: 1, media: 2, llena: 4, cable: 4}[level];
   if (n == null) return '';
@@ -414,7 +469,11 @@ function cfgHtml() {
     <div class="list">${rows || '<p class="k">No encontré juegos de Steam, Xbox ni Epic.</p>'}</div>
     <p class="note">Apaga los que no quieras ver en la pestaña Juegos. Los juegos nuevos se agregan solos al iniciar el programa.</p>
     <div class="mic"><button class="sbtn" data-cfg="rescan">Buscar juegos de nuevo</button></div></div>
-  <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta del programa.</p></div>`;
+  <div><h2>Botones del panel</h2><p class="note" style="margin:0 0 10px">Crea, cambia, ordena o borra botones y grupos: atajos de teclado, programas, enlaces o acciones del sistema.</p>
+    <button class="sbtn" data-ed="open">Editar botones</button></div>
+  <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
+    <div class="list">${profRows()}</div></div>
+  <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
 async function loadCfg() {
   if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); if (tab === 'cfg') renderPane(); return; }
@@ -497,6 +556,7 @@ const GAME_KEYS = [
   ['mostrar', 'Traer al frente', 'front'], ['minimizar', 'Minimizar', 'min'], ['pantalla', 'Pantalla completa', 'full'],
   ['silenciar', 'Silenciar juego', 'mute'], ['vol_bajar', 'Volumen juego -', 'voldown'], ['vol_subir', 'Volumen juego +', 'volup'],
   ['captura', 'Captura', 'camera'], ['grabar', 'Grabar / detener', 'record'],
+  ['perfil', 'Perfil del juego', 'tune'],
   ['cerrar', 'Cerrar juego', 'close', 1], ['forzar', 'Forzar cierre', 'stop', 1]];
 function gameHtml() {
   const g = game;
@@ -537,7 +597,7 @@ async function gameOp(op, btn) {
     if (op === 'silenciar') game.audio.muted = !game.audio.muted;
     if (op === 'vol_subir') game.audio.volume = Math.min(100, game.audio.volume + 10);
     if (op === 'vol_bajar') game.audio.volume = Math.max(0, game.audio.volume - 10);
-    if (op === 'cerrar' || op === 'forzar') setGame(null); else updateGame();
+    if (op === 'cerrar' || op === 'forzar') { setGame(null); showSummary('demo-1'); } else updateGame();
     return;
   }
   const ok = await post('api/game', {op}, label, btn);
@@ -552,12 +612,14 @@ function renderPane() {
   if (sliding) return;
   const g = curGroup();
   if (tab === 'hw') { $('pane').innerHTML = hwHtml(); return; }
-  if (tab === 'cfg') { $('pane').innerHTML = cfgHtml(); return; }
+  if (tab === 'sup') { $('pane').innerHTML = supHtml(); drawSup(); return; }
+  if (tab === 'cfg') { $('pane').innerHTML = editing ? editorHtml() : cfgHtml(); return; }
   if (!g) { $('pane').innerHTML = connHtml(); return; }
   if (g.show === 'juego' && game && !showList) { $('pane').innerHTML = gameHtml(); updateGame(); return; }
   const cv = g.buttons.filter(b => b.cover), ks = g.buttons.filter(b => !b.cover);
   $('pane').innerHTML = (g.show === 'juego' && game ? `<div class="back"><span>Jugando <b>${esc(game.label)}</b></span><button class="sbtn" data-gop="volver">Volver al menú del juego</button></div>` : '') +
     (g.show === 'microfono' ? micChip() : '') +
+    (g.show === 'juego' && lib.recientes.length ? `<div><h2>Jugados recientemente</h2><div class="covers rec">${lib.recientes.map(id => g.buttons.find(b => b.id === id)).filter(Boolean).map(cvHtml).join('')}</div></div><h2 style="margin:0">Todos tus juegos</h2>` : '') +
     (cv.length ? `<div class="covers">${cv.map(cvHtml).join('')}</div>` : '') +
     (ks.length ? `<div class="keys">${ks.map(keyHtml).join('')}</div>` : '');
 }
@@ -604,6 +666,7 @@ $('pane').addEventListener('click', e => {
     const op = gk.dataset.gop;
     if (op === 'lista') { showList = true; renderPane(); return; }
     if (op === 'volver') { showList = false; renderPane(); return; }
+    if (op === 'perfil') { openProfile(game.clave || ('demo:' + game.id), game.label); return; }
     if (!armed(gk)) return;
     gameOp(op, gk); return;
   }
@@ -612,13 +675,19 @@ $('pane').addEventListener('click', e => {
     if (!armed(key)) return;
     if (mode === 'demo') {
       flash(key, 'ok');
-      if (key.dataset.game) { setGame({id: key.dataset.id, label: key.dataset.label, start: Date.now() / 1000, audio: {volume: 80, muted: false}}); toast('Demostración: ' + key.dataset.label + ' abierto'); return; }
+      if (key.dataset.game) { setGame({id: key.dataset.id, clave: 'demo:' + key.dataset.id, label: key.dataset.label, start: Date.now() / 1000, audio: {volume: 80, muted: false}}); toast('Demostración: ' + key.dataset.label + ' abierto'); return; }
       if (key.dataset.demo) demoOp(key.dataset.demo, {});
       toast('Demostración: ' + key.dataset.label + ' (no hace nada)'); return;
     }
     post('api/action', {id: key.dataset.id}, key.dataset.label, key).then(okd => { if (okd && wantsDevices()) setTimeout(loadDevices, 150); });
     return;
   }
+  const ed = e.target.closest('[data-ed]');
+  if (ed) { edClick(ed); return; }
+  const su = e.target.closest('[data-sup]');
+  if (su) { supClick(su); return; }
+  const pf = e.target.closest('[data-prof]');
+  if (pf) { openProfile(pf.dataset.prof, pf.dataset.label); return; }
   const cb = e.target.closest('[data-cfg]');
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
@@ -656,7 +725,7 @@ async function loadButtons() {
   try {
     const r = await fetch('api/buttons', {cache: 'no-store'});
     const j = await r.json();
-    cfgVersion = j.version; setGroups(j.groups || []);
+    cfgVersion = j.version; setGroups(j.groups || []); loadLib();
   } catch (e) {}
 }
 async function loadDevices() {
@@ -669,6 +738,365 @@ async function loadDevices() {
   } catch (e) {}
 }
 setInterval(() => { if (wantsDevices() && mode !== 'off') loadDevices(); }, 3000);
+
+// ---------- Hoja (ventana sobre el panel)
+function openSheet(html) { $('sheet').innerHTML = html; $('sheetBg').classList.add('show'); }
+function closeSheet() { $('sheetBg').classList.remove('show'); $('sheet').innerHTML = ''; }
+$('sheetBg').addEventListener('click', e => { if (e.target === $('sheetBg')) closeSheet(); });
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? 'ahora' : 'hace ' + m + ' min'; };
+const hhmm = t => new Date(t * 1000).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'});
+const durTxt = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+const median = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+
+// ---------- Gráfica de tiempo (supervisión, resúmenes)
+function plot(id, o) {
+  const c = $(id); if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const W = Math.max(1, r.width), H = Math.max(1, r.height);
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const cs = getComputedStyle(document.documentElement), col = v => cs.getPropertyValue(v).trim() || v;
+  const lo = o.ymin || 0, hi = Math.max(lo + 1, o.ymax);
+  const x = t => (t - o.t0) / Math.max(1, o.t1 - o.t0) * W, y = v => H - 3 - (Math.min(v, hi) - lo) / (hi - lo) * (H - 18);
+  g.strokeStyle = col('--line'); g.lineWidth = 1;
+  [0.33, 0.66].forEach(f => { g.beginPath(); g.moveTo(0, Math.round(15 + (H - 18) * f) + .5); g.lineTo(W, Math.round(15 + (H - 18) * f) + .5); g.stroke(); });
+  (o.lines || []).forEach(l => { g.setLineDash([4, 4]); g.strokeStyle = col(l.color); g.beginPath(); g.moveTo(0, y(l.v)); g.lineTo(W, y(l.v)); g.stroke(); g.setLineDash([]); });
+  (o.bars || []).forEach(b => { if (b[1] == null) return; const bw = Math.max(1.5, W / Math.max(60, (o.t1 - o.t0))); g.fillStyle = col(b[2] ? '--hot' : '--mute'); g.globalAlpha = b[2] ? 1 : .55; g.fillRect(x(b[0]) - bw / 2, y(b[1]), bw, H - 3 - y(b[1])); g.globalAlpha = 1; });
+  (o.series || []).forEach(s => {
+    g.strokeStyle = col(s.color); g.lineWidth = s.w || 2; g.lineJoin = 'round'; g.globalAlpha = s.alpha || 1;
+    let open = false; g.beginPath();
+    s.pts.forEach(p => { if (p[1] == null) { open = false; return; } if (!open) { g.moveTo(x(p[0]), y(p[1])); open = true; } else g.lineTo(x(p[0]), y(p[1])); });
+    g.stroke(); g.globalAlpha = 1;
+  });
+  g.fillStyle = col('--hot');
+  (o.marks || []).forEach(t => { const px = x(t); g.beginPath(); g.moveTo(px - 4, 2); g.lineTo(px + 4, 2); g.lineTo(px, 9); g.closePath(); g.fill(); });
+  g.fillStyle = col('--mute'); g.font = '11px Inter, system-ui, sans-serif'; g.fillText(o.label || '', 4, 11);
+}
+const niceMax = (v, step) => Math.max(step, Math.ceil(v * 1.12 / step) * step);
+
+// ---------- Frametime en vivo (tarjeta de FPS)
+const ftSecs = [];
+function pushFt(a) { ftSecs.push(a || []); if (ftSecs.length > 10) ftSecs.shift(); }
+function drawFt() {
+  const c = $('cFt'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const W = Math.max(1, r.width), H = Math.max(1, r.height);
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const vals = [].concat.apply([], ftSecs);
+  if (!vals.length) { $('ftInfo').textContent = ''; return; }
+  const cs = getComputedStyle(document.documentElement), med = median(vals), lim = Math.max(25, med * 2.5);
+  const top = Math.min(250, Math.max(lim * 1.15, Math.max.apply(null, vals) * 1.05));
+  const bw = W / Math.max(vals.length, 120);
+  let spikes = 0;
+  g.strokeStyle = cs.getPropertyValue('--line').trim(); g.setLineDash([3, 3]);
+  g.beginPath(); g.moveTo(0, H - med / top * H); g.lineTo(W, H - med / top * H); g.stroke(); g.setLineDash([]);
+  vals.forEach((v, i) => { const hot = v >= lim; if (hot) spikes++; g.fillStyle = cs.getPropertyValue(hot ? '--hot' : '--gpu').trim(); g.globalAlpha = hot ? 1 : .7;
+    const h = Math.max(1, v / top * H); g.fillRect(W - (vals.length - i) * bw, H - h, Math.max(1, bw - .5), h); });
+  g.globalAlpha = 1;
+  $('ftInfo').textContent = '· ' + (spikes ? spikes + (spikes === 1 ? ' tirón' : ' tirones') : 'estable');
+}
+
+// ---------- Alertas y resúmenes que llegan con cada lectura
+const seenAlerts = {}; let lastSummary = null, liveStarted = false;
+function handleLive(s) {
+  (s.alertas || []).forEach(a => { if (!seenAlerts[a.id]) { seenAlerts[a.id] = 1; if (liveStarted) toast('⚠ ' + a.msg, 'err', 7000); } });
+  if (s.resumen && s.resumen.id !== lastSummary) { if (liveStarted) showSummary(s.resumen.id); lastSummary = s.resumen.id; }
+  liveStarted = true;
+}
+
+// ---------- Supervisión
+let supData = null;
+async function loadSup() {
+  if (mode === 'demo') supData = demoSup();
+  else { try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {} }
+  if (tab === 'sup' && !sliding) renderPane();
+}
+setInterval(() => { if (tab === 'sup' && mode !== 'off') loadSup(); }, 5000);
+function sumStats(p) {
+  const it = (k, v, u) => `<div><span class="k">${k}</span><span class="n">${v}${u ? `<span class="u">${u}</span>` : ''}</span></div>`;
+  return `<div class="stat4">${it('FPS promedio', fmt(p.fps))}${it('1 % bajo', fmt(p.bajo1))}${it('0.1 % bajo', fmt(p.bajo01))}${it('Tirones', p.tirones)}
+    ${it('CPU máx.', fmt(p.cpu_max), '°C')}${it('GPU máx.', fmt(p.gpu_max), '°C')}${it('VRAM máx.', fmt(p.vram_max), '%')}${it('Alertas', p.alertas)}</div>`;
+}
+function sumCard(p, live) {
+  return `<div class="card"><div class="row"><b>${esc(p.juego || 'Partida')}</b><span class="k">${live ? 'Jugando ahora · ' : ''}${durTxt(p.segundos)}${live ? '' : ' · terminó ' + hhmm(p.fin)}</span></div>
+    ${sumStats(p)}<div class="chart" style="height:110px"><canvas id="cS_${esc(p.id)}"></canvas></div>
+    ${live ? '' : `<p class="note" style="margin:0">Se borra a las ${hhmm(p.fin + (supData ? supData.conserva : 900))}</p>`}</div>`;
+}
+function drawSum(p) {
+  const pts = p.puntos || []; if (!pts.length) return;
+  const t0 = p.inicio, t1 = Math.max(p.fin, t0 + 60);
+  plot('cS_' + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
+    series: [{pts: pts.map(q => [q[0], q[1]]), color: '--fps'}]});
+}
+function supHtml() {
+  const d = supData;
+  if (!d) return '<p class="k">Leyendo supervisión…</p>';
+  const c = d.config || {};
+  const step = (k, v, u) => `<div class="stepper"><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="-1">−</button><span class="st">${v}${u}</span><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="1">+</button></div>`;
+  const al = d.alertas.slice().reverse();
+  return `<p class="note" style="margin:0">Últimos 15 minutos de tu PC. Todo se borra solo después de 15 minutos.</p>
+  <div><h2>FPS · las marcas rojas son tirones (${d.tirones.length})</h2><div class="chart"><canvas id="cSupFps"></canvas></div>
+    <div class="axis"><span>hace 15 min</span><span>hace 10</span><span>hace 5</span><span>ahora</span></div></div>
+  <div><h2>Peor frametime de cada segundo (ms) · en rojo los segundos con tirones</h2><div class="chart" style="height:120px"><canvas id="cSupFt"></canvas></div></div>
+  <div><h2>Temperaturas · <span style="color:var(--cpu)">CPU</span> y <span style="color:var(--gpu)">GPU</span></h2><div class="chart" style="height:120px"><canvas id="cSupT"></canvas></div></div>
+  <div><h2>Alertas (${al.length})</h2><div class="list">${al.map(a => `<div class="alrow"><span>${esc(a.msg)}${a.juego ? ` <span class="k">· ${esc(a.juego)}</span>` : ''}</span><time>${hhmm(a.t)} · ${ago(a.t)}</time></div>`).join('') || '<p class="k">Sin alertas en los últimos 15 minutos.</p>'}</div></div>
+  ${d.en_curso ? `<div><h2>Partida en curso</h2>${sumCard(d.en_curso, true)}</div>` : ''}
+  <div><h2>Partidas terminadas</h2><div class="list">${(d.partidas || []).map(p => sumCard(p)).join('') || '<p class="k">Cuando cierres un juego verás aquí su resumen.</p>'}</div></div>
+  <div><h2>Alertas: cuándo avisarme</h2><div class="list">
+    <div class="btrow"><span class="nm">Avisos activados</span><button class="sw" data-sup="tog" data-k="activas" aria-pressed="${!!c.activas}" aria-label="Avisos activados"></button></div>
+    <div class="btrow"><span class="nm">Límite GPU</span>${step('gpu_temp', c.gpu_temp, ' °C')}</div>
+    <div class="btrow"><span class="nm">Límite CPU</span>${step('cpu_temp', c.cpu_temp, ' °C')}</div>
+    <div class="btrow"><span class="nm">Límite VRAM</span>${step('vram_pct', c.vram_pct, ' %')}</div>
+    <div class="btrow"><span class="nm">Avisar ráfagas de tirones</span><button class="sw" data-sup="tog" data-k="tirones" aria-pressed="${!!c.tirones}" aria-label="Avisar tirones"></button></div>
+  </div><p class="note">También se avisa cuando la GPU o el CPU bajan su velocidad por calor. Las alertas se repiten como máximo cada 2 minutos.</p>
+  <div class="mic"><button class="sbtn hot" data-sup="borrar" data-confirm="1" data-label="Borrar todo ahora">Borrar todo ahora</button></div></div>`;
+}
+function drawSup() {
+  const d = supData; if (!d) return;
+  const t1 = d.ahora, t0 = t1 - d.conserva, P = d.puntos;
+  const stSecs = {}; d.tirones.forEach(s => { stSecs[Math.floor(s[0])] = 1; });
+  plot('cSupFps', {t0, t1, ymax: niceMax(Math.max.apply(null, P.map(p => p[1] || 0).concat([60])), 30), label: 'FPS (blanco) · 1 % bajo (azul)',
+    series: [{pts: P.map(p => [p[0], p[1]]), color: '--fps'}, {pts: P.map(p => [p[0], p[2]]), color: '--cpu', w: 1.5, alpha: .9}],
+    marks: d.tirones.map(s => s[0])});
+  const ftMax = Math.min(250, niceMax(Math.max.apply(null, P.map(p => p[3] || 0).concat([33])), 25));
+  plot('cSupFt', {t0, t1, ymax: ftMax, label: 'ms (más alto = peor)', bars: P.map(p => [p[0], p[3], !!stSecs[p[0]] || !!stSecs[p[0] - 1]])});
+  const c = d.config || {};
+  plot('cSupT', {t0, t1, ymin: 20, ymax: 105, label: '°C · líneas punteadas: tus límites',
+    series: [{pts: P.map(p => [p[0], p[4]]), color: '--cpu'}, {pts: P.map(p => [p[0], p[5]]), color: '--gpu'}],
+    lines: c.activas ? [{v: c.cpu_temp, color: '--cpu'}, {v: c.gpu_temp, color: '--gpu'}] : []});
+  if (d.en_curso) drawSum(d.en_curso);
+  (d.partidas || []).forEach(drawSum);
+}
+async function supOp(body, label, btn) {
+  if (mode === 'demo') { if (body.op === 'alertas') Object.assign(DEMO_SUPCFG, body); toast('Demostración: ' + label); loadSup(); return; }
+  if (await post('api/supervision', body, label, btn)) loadSup();
+}
+function supClick(el) {
+  const c = (supData && supData.config) || {};
+  const a = el.dataset.sup;
+  if (a === 'tog') supOp({op: 'alertas', [el.dataset.k]: el.getAttribute('aria-pressed') !== 'true'}, 'Alertas guardadas', el);
+  else if (a === 'step') { const k = el.dataset.k, v = (+c[k] || 0) + (+el.dataset.d) * (k === 'vram_pct' ? 5 : 1); supOp({op: 'alertas', [k]: v}, 'Límite guardado', el); }
+  else if (a === 'borrar') { if (!armed(el)) return; supOp({op: 'borrar'}, 'Supervisión borrada', el); }
+}
+async function showSummary(id) {
+  await loadSup();
+  const p = supData && (supData.partidas || []).find(x => x.id === id);
+  if (!p) return;
+  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p)}<div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button><button class="sbtn pri" data-sh="close">Listo</button></div>`);
+  drawSum(p);
+}
+
+// ---------- Perfiles por juego
+let profData = null;
+async function loadProfiles() {
+  if (mode === 'demo') profData = DEMO_PROF;
+  else { try { const r = await fetch('api/perfiles', {cache: 'no-store'}); if (r.ok) profData = await r.json(); } catch (e) {} }
+  if (tab === 'cfg' && !editing) renderPane();
+}
+const FAN_TXT = {auto: 'Ventiladores automáticos', silencioso: 'Ventiladores silenciosos', maximo: 'Ventiladores al máximo'};
+function profSummary(p) {
+  if (!p || !Object.keys(p).length) return 'Sin perfil';
+  const o = (profData && profData.opciones) || {}, nm = (list, id) => ((list || []).find(x => x.id === id) || {}).name;
+  return [p.ventiladores && FAN_TXT[p.ventiladores], p.plan && (nm(o.planes, p.plan) || 'Plan de energía'), p.audio && (nm(o.salidas, p.audio) || 'Salida de audio'), p.gpu_power && 'GPU ' + p.gpu_power + ' W'].filter(Boolean).join(' · ');
+}
+function profRows() {
+  if (!profData) return '<p class="k">Cargando perfiles…</p>';
+  return profData.juegos.map(j => `<div class="btrow"><span class="nm">${esc(j.texto)}<br><span class="k">${esc(profSummary(profData.perfiles[j.clave]))}</span></span>
+    <button class="sbtn sm" data-prof="${esc(j.clave)}" data-label="${esc(j.texto)}">Editar</button></div>`).join('') || '<p class="k">Aún no hay juegos.</p>';
+}
+async function openProfile(clave, label) {
+  if (!profData) await loadProfiles();
+  if (!profData) { toast('No pude leer los perfiles', 'err'); return; }
+  const p = profData.perfiles[clave] || {}, o = profData.opciones || {}, gp = o.gpu_power;
+  const sel = (id, list, val) => `<select class="inp" id="${id}"><option value="">No cambiar</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === val ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+  openSheet(`<h3>Perfil: ${esc(label)}</h3>
+    <p class="note" style="margin:0">Se aplica solo al abrir el juego. Al cerrarlo, tu PC regresa a como estaba.</p>
+    <div class="field"><label for="pfFan">Ventiladores</label>${sel('pfFan', [{id: 'auto', name: 'Automático'}, {id: 'silencioso', name: 'Silencioso'}, {id: 'maximo', name: 'Máximo'}], p.ventiladores)}</div>
+    <div class="field"><label for="pfPlan">Plan de energía de Windows</label>${sel('pfPlan', o.planes || [], p.plan)}</div>
+    <div class="field"><label for="pfAudio">Salida de audio</label>${sel('pfAudio', o.salidas || [], p.audio)}</div>
+    ${gp ? `<div class="field"><label for="pfGpuOn">Límite de energía de la GPU</label>
+      <div class="fanCtl"><span class="swl"><button class="sw" id="pfGpuOn" aria-pressed="${p.gpu_power != null}" aria-label="Cambiar límite de la GPU"></button>Cambiar</span>
+      <input type="range" id="pfGpu" min="${gp.min}" max="${gp.max}" value="${p.gpu_power || gp.default}"${p.gpu_power != null ? '' : ' disabled'} aria-label="Vatios"><span class="st" id="pfGpuTxt">${p.gpu_power || gp.default} W</span></div></div>` : ''}
+    <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="prof" data-clave="${esc(clave)}">Guardar perfil</button></div>`);
+}
+async function saveProfile(clave, btn) {
+  const on = $('pfGpuOn') && $('pfGpuOn').getAttribute('aria-pressed') === 'true';
+  const perfil = {ventiladores: $('pfFan').value, plan: $('pfPlan').value, audio: $('pfAudio').value, gpu_power: on ? +$('pfGpu').value : null};
+  if (mode === 'demo') { DEMO_PROF.perfiles[clave] = JSON.parse(JSON.stringify(perfil)); Object.keys(perfil).forEach(k => { if (perfil[k] === '' || perfil[k] == null) delete DEMO_PROF.perfiles[clave][k]; }); toast('Demostración: perfil guardado'); closeSheet(); loadProfiles(); return; }
+  if (await post('api/perfil', {clave, perfil}, 'Perfil guardado', btn)) { closeSheet(); loadProfiles(); }
+}
+
+// ---------- Editor de botones
+let editing = false, edData = null, edGroup = 0, edForm = null;
+const KIND_TXT = {teclas: 'Atajo de teclado', abrir: 'Abrir programa, carpeta o enlace', sistema: 'Acción del sistema'};
+async function loadEditor() {
+  if (mode === 'demo') edData = demoEditor();
+  else { try { const r = await fetch('api/editor', {cache: 'no-store'}); if (r.ok) edData = await r.json(); } catch (e) {} }
+  if (edData && edGroup >= edData.grupos.length) edGroup = 0;
+  if (tab === 'cfg' && editing) renderPane();
+}
+function editorHtml() {
+  if (!edData) return '<p class="k">Cargando botones…</p>';
+  const g = edData.grupos[edGroup] || {botones: []}, sys = edData.sistema || {};
+  const desc = b => b.auto ? 'Juego encontrado en tu PC (se muestra u oculta en la lista de juegos)' : b.tipo === 'teclas' ? 'Teclas: ' + b.valor : b.tipo === 'abrir' ? 'Abre: ' + b.valor : b.tipo === 'sistema' ? (sys[b.valor] || b.valor) : '';
+  const last = g.botones.length - 1;
+  return `<div class="row"><b style="font-size:18px">Editar botones</b><button class="sbtn pri" data-ed="close">Listo</button></div>
+  <div class="chips">${edData.grupos.map((x, i) => `<button class="sbtn${i === edGroup ? ' on' : ''}" data-ed="grp" data-i="${i}">${esc(x.titulo)}</button>`).join('')}
+    <button class="sbtn" data-ed="gnew">+ Grupo</button></div>
+  <div class="chips"><button class="sbtn sm" data-ed="gren">Renombrar grupo</button><button class="sbtn sm" data-ed="gmove" data-d="-1" aria-label="Mover grupo a la izquierda">←</button><button class="sbtn sm" data-ed="gmove" data-d="1" aria-label="Mover grupo a la derecha">→</button>
+    ${g.especial ? '' : `<button class="sbtn sm hot" data-ed="gdel" data-confirm="1" data-label="Borrar grupo">Borrar grupo</button>`}</div>
+  ${g.juegos && g.botones.some(b => b.auto) ? `<p class="note" style="margin:0">${g.botones.filter(b => b.auto).length} juegos encontrados en tu PC no aparecen aquí: se muestran u ocultan en Ajustes → Juegos encontrados.</p>` : ''}
+  <div class="list">${g.botones.filter(b => !b.auto).map(b => `<div class="edrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b.icono] || ICONS.key}"/></svg>
+    <span class="nm"><b>${esc(b.texto)}</b><small>${esc(desc(b))}</small></span>
+    ${b.auto ? '' : `${g.juegos ? '' : `<button class="sbtn" data-ed="up" data-i="${b.i}" aria-label="Subir"${b.i === 0 ? ' disabled' : ''}>↑</button><button class="sbtn" data-ed="down" data-i="${b.i}" aria-label="Bajar"${b.i === last ? ' disabled' : ''}>↓</button>`}
+      <button class="sbtn" data-ed="edit" data-i="${b.i}">Editar</button><button class="sbtn hot" data-ed="del" data-i="${b.i}" data-confirm="1" data-label="Borrar">Borrar</button>`}</div>`).join('') || '<p class="k">Aún no hay botones tuyos en este grupo.</p>'}</div>
+  <button class="sbtn pri" data-ed="new">+ Agregar botón</button>
+  ${g.juegos ? '<p class="note">En Juegos puedes agregar tus propios accesos (por ejemplo, un juego con mods). Si pones su carpeta, GameDeck sabrá cuándo está abierto.</p>' : ''}`;
+}
+function formHtml() {
+  const f = edForm, sys = edData.sistema || {}, g = edData.grupos[edGroup] || {};
+  const val = f.tipo === 'sistema'
+    ? `<select class="inp" id="edVal">${Object.keys(sys).map(k => `<option value="${k}"${k === f.valor ? ' selected' : ''}>${esc(sys[k])}</option>`).join('')}</select>`
+    : `<input class="inp" id="edVal" value="${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\\\Juegos\\\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+  const help = f.tipo === 'teclas' ? 'Une las teclas con +. Puedes usar ctrl, shift, alt, win, f1 a f24, letras, números, esc, tab, enter, espacio, flechas (arriba, abajo, izquierda, derecha) y teclas multimedia.'
+    : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).' : 'Suspender y Apagar siempre piden tocar dos veces.';
+  return `<h3>${f.idx == null ? 'Nuevo botón' : 'Editar botón'}</h3>
+    <div class="field"><label for="edTxt">Nombre</label><input class="inp" id="edTxt" maxlength="40" value="${esc(f.texto || '')}"></div>
+    <div class="field"><label>Qué hace</label><div class="seg">${['teclas', 'abrir', 'sistema'].map(k => `<button class="sbtn${f.tipo === k ? ' on' : ''}" data-sh="tipo" data-k="${k}">${{teclas: 'Teclas', abrir: 'Abrir', sistema: 'Sistema'}[k]}</button>`).join('')}</div></div>
+    <div class="field"><label for="edVal">${KIND_TXT[f.tipo]}</label>${val}<p class="note" style="margin:0">${help}</p></div>
+    ${g.juegos ? `<div class="field"><label for="edCarp">Carpeta del juego (opcional)</label><input class="inp" id="edCarp" value="${esc(f.carpeta || '')}" placeholder="D:\\\\SteamLibrary\\\\steamapps\\\\common\\\\Juego" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
+    <div class="field"><label>Icono</label><div class="icons">${edData.iconos.map(n => `<button class="${n === f.icono ? 'on' : ''}" data-sh="icon" data-n="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.key}"/></svg></button>`).join('')}</div></div>
+    <div class="btrow"><span class="nm">Pedir tocar dos veces (para evitar accidentes)</span><button class="sw" data-sh="conf" aria-pressed="${!!f.confirmar}" aria-label="Pedir confirmación"></button></div>
+    <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="save">Guardar</button></div>`;
+}
+function readForm() {
+  if (!edForm) return;
+  if ($('edTxt')) edForm.texto = $('edTxt').value;
+  if ($('edVal')) edForm.valor = $('edVal').value;
+  if ($('edCarp')) edForm.carpeta = $('edCarp').value;
+}
+function nameForm(title, value, action) {
+  openSheet(`<h3>${title}</h3><div class="field"><label for="edName">Nombre</label><input class="inp" id="edName" maxlength="24" value="${esc(value || '')}"></div>
+    <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="${action}">Guardar</button></div>`);
+  setTimeout(() => { const i = $('edName'); if (i) i.focus(); }, 50);
+}
+async function edOp(body, label, btn) {
+  if (mode === 'demo') { const err = demoEdit(body); if (err) { toast(err, 'err'); return false; } toast('Demostración: ' + label); await loadEditor(); return true; }
+  const done = await post('api/config', body, label, btn);
+  if (done) { await loadEditor(); loadButtons(); }
+  return done;
+}
+function edClick(el) {
+  const a = el.dataset.ed, g = edData && edData.grupos[edGroup];
+  if (a === 'open') { editing = true; renderPane(); loadEditor(); return; }
+  if (a === 'close') { editing = false; renderPane(); loadProfiles(); return; }
+  if (!g) return;
+  if (a === 'grp') { edGroup = +el.dataset.i; renderPane(); }
+  else if (a === 'gnew') nameForm('Nuevo grupo', '', 'gnew');
+  else if (a === 'gren') nameForm('Renombrar grupo', g.titulo, 'gren');
+  else if (a === 'gmove') { const to = edGroup + (+el.dataset.d); edOp({op: 'group_move', grupo: edGroup, dir: +el.dataset.d}, 'Grupo movido', el).then(d => { if (d && to >= 0 && to < edData.grupos.length) { edGroup = to; renderPane(); } }); }
+  else if (a === 'gdel') { if (!armed(el)) return; edOp({op: 'group_delete', grupo: edGroup}, 'Grupo borrado', el).then(() => { edGroup = 0; renderPane(); }); }
+  else if (a === 'up' || a === 'down') edOp({op: 'btn_move', grupo: edGroup, idx: +el.dataset.i, dir: a === 'up' ? -1 : 1}, 'Botón movido', el);
+  else if (a === 'del') { if (!armed(el)) return; edOp({op: 'btn_delete', grupo: edGroup, idx: +el.dataset.i}, 'Botón borrado', el); }
+  else if (a === 'new' || a === 'edit') {
+    const b = a === 'edit' ? g.botones.find(x => x.i === +el.dataset.i) : null;
+    edForm = b ? {idx: b.i, texto: b.texto, tipo: b.tipo || 'teclas', valor: b.valor, icono: b.icono || 'key', confirmar: b.confirmar, carpeta: b.carpeta}
+               : {idx: null, texto: '', tipo: g.juegos ? 'abrir' : 'teclas', valor: '', icono: g.juegos ? 'gamepad' : 'key', confirmar: false, carpeta: ''};
+    openSheet(formHtml());
+  }
+}
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-sh]'); if (!b) return;
+  const a = b.dataset.sh;
+  if (a === 'close') { closeSheet(); return; }
+  if (a === 'sup') { closeSheet(); tab = 'sup'; renderTabs(); renderPane(); loadSup(); return; }
+  if (a === 'prof') { saveProfile(b.dataset.clave, b); return; }
+  if (a === 'gnew' || a === 'gren') {
+    const t = $('edName').value.trim();
+    edOp(a === 'gnew' ? {op: 'group_add', titulo: t} : {op: 'group_rename', grupo: edGroup, titulo: t}, a === 'gnew' ? 'Grupo creado' : 'Grupo renombrado', b)
+      .then(d => { if (d) { if (a === 'gnew') edGroup = edData.grupos.length - 1; closeSheet(); renderPane(); } });
+    return;
+  }
+  readForm();
+  if (a === 'tipo') { edForm.tipo = b.dataset.k; edForm.valor = edForm.tipo === 'sistema' ? Object.keys(edData.sistema)[0] : ''; openSheet(formHtml()); }
+  else if (a === 'icon') { edForm.icono = b.dataset.n; openSheet(formHtml()); }
+  else if (a === 'conf') { edForm.confirmar = !edForm.confirmar; b.setAttribute('aria-pressed', edForm.confirmar); }
+  else if (a === 'save') {
+    const f = edForm;
+    edOp({op: 'btn_save', grupo: edGroup, idx: f.idx, boton: {texto: f.texto, tipo: f.tipo, valor: f.valor, icono: f.icono, confirmar: f.confirmar, carpeta: f.carpeta}}, 'Botón guardado', b)
+      .then(d => { if (d) closeSheet(); });
+  }
+});
+$('sheet').addEventListener('input', e => { if (e.target.id === 'pfGpu') $('pfGpuTxt').textContent = e.target.value + ' W'; });
+$('sheet').addEventListener('click', e => {
+  if (e.target.id !== 'pfGpuOn') return;
+  const on = e.target.getAttribute('aria-pressed') !== 'true';
+  e.target.setAttribute('aria-pressed', on); $('pfGpu').disabled = !on;
+});
+
+// ---------- Biblioteca (horas jugadas, recientes, actualizaciones)
+let lib = {juegos: {}, recientes: []};
+async function loadLib() {
+  if (mode === 'demo') lib = demoLib();
+  else { try { const r = await fetch('api/biblioteca', {cache: 'no-store'}); if (r.ok) { const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(lib)) return; lib = j; } } catch (e) { return; } }
+  if ((curGroup() || {}).show === 'juego' && !(game && !showList)) renderPane();
+}
+setInterval(() => { if ((curGroup() || {}).show === 'juego' && mode !== 'off') loadLib(); }, 30000);
+
+// ---------- Datos de ejemplo de las funciones nuevas (demostración)
+const DEMO_SUPCFG = {activas: true, gpu_temp: 83, cpu_temp: 90, vram_pct: 95, tirones: true};
+const DEMO_PROF = {perfiles: {'demo:0-1': {ventiladores: 'maximo', plan: 'p2'}}, opciones: {
+  planes: [{id: 'p1', name: 'Equilibrado'}, {id: 'p2', name: 'Alto rendimiento'}, {id: 'p3', name: 'Economizador'}],
+  salidas: [{id: 'o1', name: 'Audífonos (Xbox Wireless Headset)'}, {id: 'o2', name: 'Altavoces (Realtek(R) Audio)'}],
+  gpu_power: {min: 45, max: 75, default: 75}}, juegos: []};
+function demoLib() {
+  const g = groups.find(x => x.show === 'juego') || {buttons: []}, games = g.buttons.filter(b => b.game), out = {juegos: {}, recientes: []};
+  games.forEach((b, i) => { out.juegos[b.id] = {horas: [126, 48.5, 12, 3.2, .4][i % 5], ultima: Date.now() / 1000 - (i + 1) * 86400}; });
+  if (games[2]) Object.assign(out.juegos[games[2].id], {estado: 'actualizando', progreso: 42});
+  out.recientes = games.slice(0, 4).map(b => b.id);
+  DEMO_PROF.juegos = games.map(b => ({clave: 'demo:' + b.id, texto: b.label}));
+  return out;
+}
+function demoSup() {
+  const now = Math.floor(Date.now() / 1000), pts = [], st = [], start = now - 600;
+  for (let t = now - 900; t <= now; t++) {
+    const inGame = t >= start, f = inGame ? 128 + 18 * Math.sin(t / 37) + (t % 97 === 0 ? -50 : 0) : null;
+    pts.push([t, f, f && f * .7, f ? (t % 97 === 0 ? 62 : 1000 / f * 1.4) : null, inGame ? 66 + 6 * Math.sin(t / 120) : 48, inGame ? 70 + 8 * Math.sin(t / 150) : 41, 35, inGame ? 94 : 8, inGame ? 78 : 30, inGame ? 'juego.exe' : null]);
+    if (inGame && t % 97 === 0) st.push([t + .4, 62, 'juego.exe']);
+  }
+  const g = (groups.find(x => x.show === 'juego') || {buttons: []}).buttons.filter(b => b.game);
+  const name = (g[1] || g[0] || {label: 'Juego'}).label;
+  const partida = {id: 'demo-1', juego: name, inicio: now - 840, fin: now - 660, segundos: 180, fps: 141.2, bajo1: 92.4, bajo01: 61.8, cpu_max: 72, gpu_max: 77, vram_max: 81, tirones: 3, alertas: 1,
+    puntos: Array.from({length: 18}, (_, i) => [now - 840 + i * 10, 135 + 12 * Math.sin(i), 65, 72])};
+  return {ahora: now, conserva: 900, puntos: pts, tirones: st,
+    alertas: [{id: 1, t: now - 700, tipo: 'gpu_temp', msg: 'GPU a 84 °C (tu límite: 83 °C)', juego: name}, {id: 2, t: now - 190, tipo: 'tirones', msg: '5 tirones en los últimos 10 segundos.', juego: game ? game.label : name}],
+    partidas: [partida], config: DEMO_SUPCFG,
+    en_curso: game ? {id: 'demo-live', juego: game.label, inicio: now - 600, fin: now, segundos: 600, fps: 128.4, bajo1: 84.1, bajo01: 58.3, cpu_max: 71, gpu_max: 78, vram_max: 79, tirones: st.length, alertas: 1,
+      puntos: Array.from({length: 60}, (_, i) => [now - 600 + i * 10, 128 + 18 * Math.sin(i / 3.7), 66, 72])} : null};
+}
+let demoRaw = null;
+function demoEditor() {
+  if (!demoRaw) demoRaw = groups.map(g => ({titulo: g.title, especial: g.show, juegos: g.show === 'juego', botones: g.buttons.map(b => ({texto: b.label, icono: b.icon, tipo: b.game ? '' : 'teclas', valor: b.game ? '' : 'ctrl+shift+m', confirmar: b.confirm, carpeta: '', auto: !!b.game}))}));
+  return {grupos: demoRaw.map((g, i) => Object.assign({}, g, {i, botones: g.botones.map((b, j) => Object.assign({}, b, {i: j}))})),
+    iconos: Object.keys(ICONS), sistema: {mic_silenciar: 'Silenciar micrófono', mic_subir: 'Subir micrófono', mic_bajar: 'Bajar micrófono', bloquear: 'Bloquear la PC', suspender: 'Suspender', apagar: 'Apagar'}};
+}
+function demoEdit(d) {
+  const G = demoRaw, g = G[d.grupo];
+  if (d.op === 'group_add') { if (!d.titulo) return 'Ponle nombre al grupo'; G.push({titulo: d.titulo, especial: '', juegos: false, botones: []}); }
+  else if (d.op === 'group_rename') { if (!d.titulo) return 'Ponle nombre al grupo'; g.titulo = d.titulo; }
+  else if (d.op === 'group_delete') G.splice(d.grupo, 1);
+  else if (d.op === 'group_move') { const j = d.grupo + d.dir; if (j >= 0 && j < G.length) { G[d.grupo] = G[j]; G[j] = g; } }
+  else if (d.op === 'btn_delete') g.botones.splice(d.idx, 1);
+  else if (d.op === 'btn_move') { const j = d.idx + d.dir; if (j >= 0 && j < g.botones.length) { const t = g.botones[j]; g.botones[j] = g.botones[d.idx]; g.botones[d.idx] = t; } }
+  else if (d.op === 'btn_save') {
+    const b = d.boton; if (!b.texto.trim()) return 'Ponle un nombre al botón'; if (!String(b.valor).trim()) return 'Falta qué hace el botón';
+    const nb = {texto: b.texto.trim(), icono: b.icono, tipo: b.tipo, valor: b.valor, confirmar: b.confirmar, carpeta: b.carpeta || '', auto: false};
+    if (d.idx == null) g.botones.push(nb); else g.botones[d.idx] = nb;
+  }
+  groups = G.map((x, gi) => ({title: x.titulo, show: x.especial || '', buttons: x.botones.map((b, bi) => ({id: gi + '-' + bi, label: b.texto, icon: b.icono, confirm: !!b.confirmar, cover: !!b.auto, game: !!b.auto}))}));
+  renderTabs();
+  return null;
+}
 
 // ---------- Gráficas
 function draw(id, series, maxFn) {
@@ -704,6 +1132,7 @@ function drawAll() {
   draw('cCpu', [{data: hist.cpuU, color: '--cpu', fill: true}, {data: hist.cpuT, color: '--ink', w: 1.5, alpha: .8}]);
   draw('cGpu', [{data: hist.gpuU, color: '--gpu', fill: true}, {data: hist.gpuT, color: '--ink', w: 1.5, alpha: .8}]);
   draw('cFps', [{data: hist.fps, color: '--fps', fill: true}], fpsMax);
+  drawFt();
 }
 
 const FPS_MSG = {
@@ -746,22 +1175,24 @@ function demo() {
   return {cpu: {name: 'Intel Core i9 (ejemplo)', usage: sim.cu, temp: sim.ct},
     gpu: {name: 'NVIDIA GeForce GTX 1650', usage: sim.gu, temp: sim.gt, vram_used: sim.vr, vram_total: 4},
     ram: {used: sim.ram, total: 32},
-    fps: {value: sim.fps, low1: sim.fps * .68, app: game ? game.label : 'Escritorio', status: 'ok'}};
+    fps: {value: sim.fps, low1: sim.fps * .68, app: game ? game.label : 'Escritorio', status: 'ok'},
+    ft: Array.from({length: 60}, (_, i) => 1000 / sim.fps * (0.9 + Math.random() * .2) * (Math.random() < .004 ? 3.5 : 1))};
 }
 
 async function tick() {
-  if (FORCE_DEMO && mode !== 'demo') { mode = 'demo'; setStatus('demo', 'Demostración · no controla ninguna PC'); setGroups(DEMO_GROUPS); loadDevices(); }
-  if (mode === 'demo') { render(demo()); updateGame(); return; }
+  if (FORCE_DEMO && mode !== 'demo') { mode = 'demo'; setStatus('demo', 'Demostración · no controla ninguna PC'); setGroups(DEMO_GROUPS); loadDevices(); loadLib(); }
+  if (mode === 'demo') { const d = demo(); pushFt(d.ft); render(d); updateGame(); return; }
   try {
     const r = await fetch('api/stats', {cache: 'no-store'});
     if (!r.ok) throw new Error(r.status);
     const s = await r.json();
     if (!everLive || s.cfg !== cfgVersion) loadButtons();
     everLive = true; mode = 'live'; setStatus('live', 'En vivo');
+    pushFt(s.ft); handleLive(s);
     if (s.cpu) render(s);
     setGame(s.game || null);
   } catch (e) {
-    if (!everLive) { mode = 'demo'; setStatus('demo', 'Demostración · datos de ejemplo'); setGroups(DEMO_GROUPS); loadDevices(); render(demo()); }
+    if (!everLive) { mode = 'demo'; setStatus('demo', 'Demostración · datos de ejemplo'); setGroups(DEMO_GROUPS); loadDevices(); loadLib(); render(demo()); }
     else { mode = 'off'; setStatus('off', 'Sin conexión · reintentando'); }
   }
 }

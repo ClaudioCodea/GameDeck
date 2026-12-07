@@ -141,3 +141,100 @@ def detect():
             print(f"[Juegos] {fn.__name__}: {e}")
     found.sort(key=lambda g: g["texto"].casefold())
     return found
+
+
+# ------------------------------------------------------------------- Estado de Steam
+def _vdf_parse(text):
+    """Lector mínimo de archivos VDF de Steam (llaves y valores entre comillas)."""
+    import re as _re
+
+    tokens = _re.findall(r'"((?:[^"\\]|\\.)*)"|([{}])', text)
+    root, stack, key = {}, [], None
+    cur = root
+    for s, brace in tokens:
+        if brace == "{":
+            new = {}
+            if key is not None:
+                cur[key] = new
+            stack.append(cur)
+            cur, key = new, None
+        elif brace == "}":
+            cur = stack.pop() if stack else root
+            key = None
+        elif key is None:
+            key = s
+        else:
+            cur[key] = s
+            key = None
+    return root
+
+
+def _libraries():
+    root = _steam_root()
+    if not root:
+        return root, []
+    libs = {os.path.normcase(os.path.normpath(root))}
+    try:
+        with open(os.path.join(root, "steamapps", "libraryfolders.vdf"), encoding="utf-8", errors="replace") as f:
+            for p in _vdf(f.read(), "path"):
+                libs.add(os.path.normcase(os.path.normpath(p.replace("\\\\", "\\"))))
+    except OSError:
+        pass
+    return root, sorted(libs)
+
+
+def steam_updates():
+    """{appid: {"estado": "actualizando"|"pendiente", "progreso": 0-100|None}} de los juegos con actualización."""
+    _, libs = _libraries()
+    out = {}
+    for lib in libs:
+        for man in glob.glob(os.path.join(lib, "steamapps", "appmanifest_*.acf")):
+            try:
+                with open(man, encoding="utf-8", errors="replace") as f:
+                    t = f.read()
+            except OSError:
+                continue
+            g = lambda k: (_vdf(t, k) or ["0"])[0]
+            try:
+                flags = int(g("StateFlags"))
+                to_dl, done = int(g("BytesToDownload")), int(g("BytesDownloaded"))
+            except ValueError:
+                continue
+            aid = g("appid")
+            if flags & 1024 or (to_dl and done < to_dl and flags != 4):
+                out[aid] = {"estado": "actualizando", "progreso": round(done / to_dl * 100) if to_dl else None}
+            elif flags & 2:
+                out[aid] = {"estado": "pendiente", "progreso": None}
+    return out
+
+
+def steam_playtime():
+    """{appid: {"minutos": n, "ultima": timestamp}} según Steam (del usuario que usó Steam más recientemente)."""
+    root, _ = _libraries()
+    if not root:
+        return {}
+    files = glob.glob(os.path.join(root, "userdata", "*", "config", "localconfig.vdf"))
+    if not files:
+        return {}
+    path = max(files, key=os.path.getmtime)
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            data = _vdf_parse(f.read())
+    except OSError:
+        return {}
+    node = data
+    for k in ("UserLocalConfigStore", "Software", "Valve", "Steam"):
+        node = next((v for kk, v in node.items() if kk.lower() == k.lower() and isinstance(v, dict)), {})
+    apps = next((v for kk, v in node.items() if kk.lower() == "apps" and isinstance(v, dict)), {})
+    out = {}
+    for aid, a in apps.items():
+        if not isinstance(a, dict):
+            continue
+        try:
+            mins = int(a.get("Playtime", 0) or 0)
+            last = int(a.get("LastPlayed", 0) or 0)
+        except ValueError:
+            continue
+        if mins or last:
+            out[aid] = {"minutos": mins, "ultima": last}
+    return out
