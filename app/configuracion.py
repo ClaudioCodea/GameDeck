@@ -123,9 +123,7 @@ SYSTEM = {"mic_silenciar": "Silenciar micrófono", "mic_subir": "Subir micrófon
           "bloquear": "Bloquear la PC", "suspender": "Suspender", "apagar": "Apagar"}
 
 
-OBS_ACTIONS = {"grabar": "Grabar (iniciar/detener)", "pausa": "Pausar grabación", "transmitir": "Transmitir (iniciar/detener)",
-               "repeticion": "Guardar repetición", "camara": "Cámara virtual", "escena:": "Cambiar a la escena…"}
-STEP_KINDS = ("teclas", "abrir", "sistema", "obs", "esperar")
+STEP_KINDS = ("teclas", "abrir", "sistema", "esperar")
 MAX_STEPS = 10
 
 
@@ -143,14 +141,14 @@ def steps_text(steps):
 
 def parse_steps(text, vk_code):
     """Texto del editor → pasos. Cada línea: 'teclas: ctrl+c', 'abrir: ...', 'sistema: mic_silenciar',
-    'obs: grabar', 'esperar: 2' (segundos)."""
+    'esperar: 2' (segundos)."""
     steps = []
     for n, raw in enumerate(str(text or "").splitlines(), 1):
         line = raw.strip()
         if not line:
             continue
         if ":" not in line:
-            raise ValueError(f"línea {n}: empieza con teclas:, abrir:, sistema:, obs: o esperar:")
+            raise ValueError(f"línea {n}: empieza con teclas:, abrir:, sistema: o esperar:")
         k, v = line.split(":", 1)
         k, v = k.strip().lower(), v.strip()
         if k == "teclas":
@@ -168,10 +166,6 @@ def parse_steps(text, vk_code):
             if v not in SYSTEM or v in ("suspender", "apagar"):
                 raise ValueError(f"línea {n}: acción del sistema no válida en pasos")
             steps.append({"sistema": v})
-        elif k == "obs":
-            if v not in OBS_ACTIONS and not v.startswith("escena:"):
-                raise ValueError(f"línea {n}: acción de OBS no válida (grabar, pausa, transmitir, repeticion, camara o escena: nombre)")
-            steps.append({"obs": v[:120]})
         elif k == "esperar":
             try:
                 secs = float(v.replace(",", "."))
@@ -194,14 +188,14 @@ def editor_view():
     for gi, g in enumerate(cfg.get("grupos", [])):
         bs = []
         for bi, b in enumerate(g.get("botones", [])):
-            kind = next((k for k in ("teclas", "abrir", "sistema", "obs", "pasos") if k in b), "")
+            kind = next((k for k in ("teclas", "abrir", "sistema", "pasos") if k in b), "")
             val = "+".join(b["teclas"]) if kind == "teclas" else steps_text(b["pasos"]) if kind == "pasos" else b.get(kind, "")
             bs.append({"i": bi, "texto": b.get("texto", ""), "icono": b.get("icono", ""), "tipo": kind, "valor": val,
                        "confirmar": bool(b.get("confirmar")), "carpeta": b.get("carpeta", ""),
                        "auto": bool(b.get("clave"))})
         out.append({"i": gi, "titulo": g.get("titulo", ""), "juegos": g.get("mostrar") == "juego",
                     "especial": g.get("mostrar", ""), "botones": bs})
-    return {"grupos": out, "iconos": sorted(ICONS), "sistema": SYSTEM, "obs": OBS_ACTIONS}
+    return {"grupos": out, "iconos": sorted(ICONS), "sistema": SYSTEM}
 
 
 def _check_button(b, vk_code, games):
@@ -229,10 +223,6 @@ def _check_button(b, vk_code, games):
         if val not in SYSTEM:
             raise ValueError("esa acción del sistema no existe")
         out["sistema"] = val
-    elif kind == "obs":
-        if val not in OBS_ACTIONS and not (val.startswith("escena:") and val[7:].strip()):
-            raise ValueError("elige qué hacer en OBS (o escribe el nombre de la escena)")
-        out["obs"] = val[:120]
     elif kind == "pasos":
         out["pasos"] = parse_steps(b.get("valor", ""), vk_code)
     else:

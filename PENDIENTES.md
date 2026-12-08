@@ -48,7 +48,7 @@ Qué hacer:
 ## 5. INTEGRACIONES Y PLUGINS  (prioridad media)
 Quién lo tiene: Touch Portal (OBS, Philips Hue, domótica, plugins), Macro Deck.
 Qué hacer:
-- [x] OBS (ya era el pendiente 7): escenas, grabar, transmitir, micrófono.
+- [ ] OBS: descartado por ahora (7 dic 2026); el código quedó en el historial de GitHub.
 - [x] Spotify / reproductor con portada y control.
 - [x] Más tipos de botón: multiacción (varios pasos), texto, abrir web, carpeta.
 - [ ] A futuro: sistema sencillo de plugins para que otros agreguen funciones.
@@ -82,8 +82,8 @@ Qué hacer:
 - [x] Fuera de casa con Tailscale (dirección y código en bienvenida y Ajustes)
 - [x] Varias PCs: lista en la página Conectar y botón "Mis PCs"
 - [x] Red, ping, disco, consumo; discos en Componentes; tablero personalizable
-- [x] Botones de varios pasos, OBS Studio, lo que suena ahora
-- [ ] Probar todo en la PC (y OBS con OBS real) antes de publicar la v1.0.6
+- [x] Botones de varios pasos y lo que suena ahora (OBS se quitó a pedido)
+- [ ] Probar todo en la PC antes de publicar la v1.0.6
 - [ ] Pendiente del usuario: capturas, video y publicación en Reddit; firma digital (tiene costo); inglés
 
 ## LO QUE YA NOS DISTINGUE (no perder)

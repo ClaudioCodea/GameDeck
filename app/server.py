@@ -35,7 +35,6 @@ import psutil
 import rutas
 import codigo
 import remoto
-import obs
 import medios
 import lhm
 import biblioteca
@@ -642,9 +641,6 @@ def run_action(b):
                     return
         threading.Thread(target=seq, args=(list(b["pasos"]),), daemon=True).start()
         return
-    if "obs" in b:
-        obs.do(b["obs"])
-        return
     if "teclas" in b:
         juego.check_gamebar(b["teclas"])
         press(b["teclas"])
@@ -865,10 +861,6 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/media":
             if self._pin_header():
                 self.send(200, medios.now_playing())
-        elif path == "/api/obs":
-            if self._pin_header():
-                c = obs.config()
-                self.send(200, dict(obs.status(), puerto=c["puerto"], tiene_clave=bool(c["clave"])))
         elif path == "/api/historial":
             self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
@@ -920,8 +912,6 @@ class Handler(BaseHTTPRequestHandler):
                 op = data.get("op")
                 if op == "rescan":
                     configuracion.rescan()
-                elif op == "obs_config":
-                    obs.set_config(data.get("puerto"), data.get("clave"))
                 elif op == "pin_nuevo":
                     return self.send(200, {"ok": True, "pin": new_pin()})
                 elif op == "visible":
@@ -1047,7 +1037,7 @@ if __name__ == "__main__":
     if "--autoprueba" in sys.argv:
         # La usa la compilación en GitHub: confirma que el .exe trae todo lo que necesita
         ok = {"medios (lo que suena)": medios.AVAILABLE, "pycaw (audio)": bool(conexiones),
-              "qrcode": bool(qrcode_ok()), "obs": hasattr(obs, "do"), "remoto": hasattr(remoto, "info")}
+              "qrcode": bool(qrcode_ok()), "remoto": hasattr(remoto, "info")}
         for k, v in ok.items():
             print(f"{'OK ' if v else 'FALTA'} {k}")
         os._exit(0 if all(ok.values()) else 3)
