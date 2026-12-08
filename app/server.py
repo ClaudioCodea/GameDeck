@@ -266,6 +266,11 @@ def sampler(fps):
 # ------------------------------------------------------------ Fuera de casa (Tailscale)
 def remote_info():
     r = dict(remoto.info())
+    r["pc"] = socket.gethostname()
+    try:
+        r["codigo_local"] = codigo.encode(local_ip(), PIN)
+    except ValueError:
+        r["codigo_local"] = None
     if r.get("ip"):
         r["url"] = f"http://{r['ip']}:{PORT}/?pin={PIN}"
         try:

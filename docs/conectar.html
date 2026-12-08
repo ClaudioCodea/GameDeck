@@ -31,29 +31,39 @@ button.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line)
 .help{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;font-size:15px}
 .help p{margin:0 0 10px}
 .help a{color:var(--cpu)}
-#saved{display:none}
+#saved{display:none;margin-bottom:22px}
+.pcs{display:flex;flex-direction:column;gap:10px}
+.pc{display:flex;align-items:stretch;gap:8px}
+.pc .open{flex:1;margin:0;text-align:left;padding:10px 16px;display:flex;flex-direction:column;justify-content:center}
+.pc .open small{font:500 13px ui-monospace,Menlo,Consolas,monospace;opacity:.75;letter-spacing:1px}
+.pc .x{width:54px;margin:0;flex:none;background:var(--panel);color:var(--mute);border:1px solid var(--line);font-size:20px}
+.name{font:600 18px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;min-height:50px;margin-top:4px}
+h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600}
 </style>
 </head>
 <body>
 <main>
   <a class="brand" href="./"><img src="img/icon.png" alt="">GameDeck</a>
   <h1>Conecta con tu PC</h1>
-  <p>Escribe el código que muestra GameDeck en tu PC: en su ventana y en la página de bienvenida.</p>
+  <p>Escribe el código que muestra GameDeck en tu PC (en la página de bienvenida). Puedes guardar varias PCs y cambiar entre ellas desde aquí.</p>
 
   <div id="saved">
-    <button type="button" id="again">Abrir mi PC (<span id="savedCode"></span>)</button>
-    <button type="button" class="sec" id="other">Usar otro código</button>
+    <h2>Mis PCs</h2>
+    <div class="pcs" id="pcs"></div>
+    <button type="button" class="sec" id="other">Agregar otra PC</button>
   </div>
 
   <form id="form" autocomplete="off">
     <label for="code">Código de conexión</label>
     <input id="code" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Tu código, p. ej. ABC-123-XYZ" maxlength="16" required>
+    <label for="pcname" style="margin-top:14px">Nombre de esta PC (opcional)</label>
+    <input id="pcname" class="name" maxlength="30" placeholder="Por ejemplo: PC del cuarto">
     <button type="submit">Conectar</button>
   </form>
   <p class="msg" id="msg" role="status"></p>
 
   <div class="help">
-    <p><b>El iPad o celular tiene que estar en el mismo Wi-Fi que tu PC.</b> El código solo sirve dentro de tu casa: la conexión va directo de este dispositivo a tu PC y no pasa por internet.</p>
+    <p><b>El iPad o celular tiene que estar en el mismo Wi-Fi que tu PC</b>, o tener Tailscale encendido si usas el código de "Fuera de casa". La conexión va directo de este dispositivo a tu PC; GameDeck no la guarda ni la ve.</p>
     <p>Si dejó de funcionar, puede que tu router le haya dado otra dirección a la PC. Revisa el código nuevo en GameDeck.</p>
     <p>¿Aún no tienes GameDeck? <a href="./#descargar">Descárgalo aquí</a>.</p>
   </div>
@@ -101,35 +111,69 @@ button.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line)
   function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
-  function go(code) {
+  // Varias PCs: se guardan solo en este dispositivo (nombre + código)
+  function list() { try { var l = JSON.parse(read('gamedeck-pcs') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function save(l) { store('gamedeck-pcs', JSON.stringify(l)); }
+  function norm(c) { return c.toUpperCase().replace(/[\s]/g, ''); }
+  function remember(code, name) {
+    var l = list(), c = norm(code), found = null;
+    for (var i = 0; i < l.length; i++) if (norm(l[i].code) === c || (name && l[i].name === name)) { found = l[i]; break; }
+    if (found) { found.code = c; if (name) found.name = name; found.t = Date.now(); }
+    else l.push({code: c, name: name || ('PC ' + (l.length + 1)), t: Date.now()});
+    l.sort(function (a, b) { return b.t - a.t; });
+    save(l);
+  }
+  (function migrate() {
+    var old = read('gamedeck-codigo');
+    if (old && !list().length) { save([{code: old, name: 'Mi PC', t: Date.now()}]); }
+    if (old) store('gamedeck-codigo', null);
+  })();
+
+  function go(code, name) {
     var r = decode(code);
-    store('gamedeck-codigo', code.toUpperCase());
-    msg.className = 'msg'; msg.textContent = 'Conectando con tu PC…';
+    remember(code, name);
+    msg.className = 'msg'; msg.textContent = 'Conectando con ' + (name || 'tu PC') + '…';
     location.href = 'http://' + r.ip + ':' + PORT + '/?pin=' + r.pin;
   }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function render() {
+    var l = list(), box = document.getElementById('pcs');
+    document.getElementById('saved').style.display = l.length ? 'block' : 'none';
+    form.style.display = l.length ? 'none' : 'block';
+    box.innerHTML = l.map(function (p, i) {
+      return '<div class="pc"><button type="button" class="open" data-i="' + i + '">Abrir ' + esc(p.name) + '<small>' + esc(p.code) + '</small></button>' +
+             '<button type="button" class="x" data-del="' + i + '" aria-label="Quitar ' + esc(p.name) + '">×</button></div>';
+    }).join('');
+  }
+  document.getElementById('pcs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var l = list();
+    if (b.hasAttribute('data-del')) {
+      var p = l[+b.getAttribute('data-del')];
+      if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = '¿?'; setTimeout(render, 2500); return; }
+      l.splice(+b.getAttribute('data-del'), 1); save(l); render(); return;
+    }
+    var q = l[+b.getAttribute('data-i')];
+    try { go(q.code, q.name); } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+  });
+  document.getElementById('other').addEventListener('click', function () {
+    document.getElementById('saved').style.display = 'none';
+    form.style.display = 'block'; input.focus();
+  });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    try { go(input.value.trim()); }
+    try { go(input.value.trim(), document.getElementById('pcname').value.trim()); }
     catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
   });
 
-  var saved = read('gamedeck-codigo');
-  var fromLink = new URLSearchParams(location.search).get('c');
-  if (fromLink) { input.value = fromLink; }
-  else if (saved) {
-    document.getElementById('savedCode').textContent = saved;
-    document.getElementById('saved').style.display = 'block';
-    form.style.display = 'none';
-    document.getElementById('again').addEventListener('click', function () {
-      try { go(saved); } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
-    });
-    document.getElementById('other').addEventListener('click', function () {
-      store('gamedeck-codigo', null);
-      document.getElementById('saved').style.display = 'none';
-      form.style.display = 'block'; input.focus();
-    });
+  var q = new URLSearchParams(location.search);
+  if (q.get('agregar')) {                       // desde el panel: "Mis PCs" guarda la PC actual
+    try { decode(q.get('agregar')); remember(q.get('agregar'), q.get('nombre') || ''); } catch (e) {}
+    history.replaceState(null, '', location.pathname);
   }
+  render();
+  if (q.get('c')) { input.value = q.get('c'); document.getElementById('saved').style.display = 'none'; form.style.display = 'block'; }
 })();
 </script>
 </body>

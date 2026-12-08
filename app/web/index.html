@@ -36,6 +36,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .pill.live .dot{background:var(--gpu);box-shadow:0 0 8px var(--gpu)}
 .pill.demo .dot{background:var(--warn)}
 .pill.off .dot{background:var(--hot)}
+.pcBtn{cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
 .clock{margin-left:auto;font:600 22px/1 "Barlow Condensed",system-ui,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
 .mon{grid-area:mon;display:grid;grid-gap:12px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(190px,1fr) auto;grid-template-areas:"fps fps" "cpu gpu" "mem mem"}
 .p{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -234,6 +235,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
   <header class="top">
     <h1>GameDeck</h1>
     <span class="pill" id="status"><span class="dot"></span><span id="statusTxt">Conectando…</span></span>
+    <button class="pill pcBtn" id="pcBtn" type="button">Mis PCs</button>
     <span class="clock" id="clock">--:--</span>
   </header>
 
@@ -505,6 +507,15 @@ function cfgHtml() {
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
 let remData = null;
+const CONNECT_URL = 'https://claudiocodea.github.io/GameDeck/conectar';
+$('pcBtn').addEventListener('click', async () => {
+  if (mode === 'demo') { location.href = CONNECT_URL; return; }
+  let r = null;
+  try { r = await getP('api/remoto'); } catch (e) {}
+  if (!r) return;
+  const code = r.ip && location.hostname === r.ip ? r.codigo : r.codigo_local;
+  location.href = CONNECT_URL + (code ? '?agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
+});
 function remHtml() {
   const r = remData;
   if (!r) return '<p class="k">Revisando…</p>';
