@@ -188,6 +188,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .chart{position:relative;height:150px}
 .chart canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;grid-gap:6px 14px;gap:6px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hnums{display:flex;flex-wrap:wrap;grid-gap:4px 16px;gap:4px 16px;font-variant-numeric:tabular-nums}
+.hnums span{font-weight:700}.hnums i{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
+.up{color:#3ecf8e;font-size:12px}.down{color:#ff6b6b;font-size:12px}
 .stat4{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-gap:8px;gap:8px}
 .stat4>div{background:var(--key);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat4 .n{font-size:30px;display:block;margin-top:4px}
@@ -842,9 +846,15 @@ function handleLive(s) {
 
 // ---------- Supervisión
 let supData = null;
+let histData = null, histGame = null, histT = 0;
 async function loadSup() {
-  if (mode === 'demo') supData = demoSup();
-  else { try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {} }
+  if (mode === 'demo') { supData = demoSup(); histData = DEMO_HIST; }
+  else {
+    try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {}
+    if (!histData || Date.now() - histT > 30000) {     // el historial cambia poco
+      try { const r = await fetch('api/historial', {cache: 'no-store'}); if (r.ok) { histData = (await r.json()).partidas; histT = Date.now(); } } catch (e) {}
+    }
+  }
   if (tab === 'sup' && !sliding) renderPane();
 }
 setInterval(() => { if (tab === 'sup' && mode !== 'off') loadSup(); }, 5000);
@@ -864,13 +874,33 @@ function drawSum(p, pre = 'cS_') {
   plot(pre + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
     series: [{pts: pts.map(q => [q[0], q[1]]), color: '--fps'}]});
 }
+const dateTxt = t => new Date(t * 1000).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'}) + ' ' + hhmm(t);
+function delta(v) {
+  if (!ok(v) || Math.abs(v) < 1) return '';
+  return ` <span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'}${Math.abs(Math.round(v))}</span>`;
+}
+function histHtml() {
+  const H = histData || [];
+  if (!H.length) return '<p class="k">Cuando termines una partida de más de 1 minuto, su resumen quedará aquí para compararla con las siguientes.</p>';
+  const games = [];
+  H.forEach(p => { if (games.indexOf(p.clave) < 0) games.push(p.clave); });
+  const sel = games.indexOf(histGame) >= 0 ? histGame : games[0];
+  const rows = H.filter(p => p.clave === sel);
+  const name = (rows[0] && rows[0].juego) || 'Juego';
+  const best = Math.max.apply(null, rows.map(p => p.fps || 0));
+  return `<div class="seg" style="flex-wrap:wrap">${games.slice(0, 8).map(g => { const p = H.find(x => x.clave === g); return `<button class="sbtn sm${g === sel ? ' on' : ''}" data-sup="hgame" data-k="${esc(g)}">${esc(p.juego || 'Juego')}</button>`; }).join('')}</div>
+    <p class="note" style="margin:8px 0">${esc(name)}: ${rows.length} partida${rows.length === 1 ? '' : 's'} · mejor promedio ${fmt(best)} FPS. Las flechas comparan con la partida anterior.</p>
+    <div class="list">${rows.slice(0, 15).map(p => `<div class="hrow"><div><b>${dateTxt(p.inicio)}</b><span class="k"> · ${durTxt(p.segundos)}${p.perfil ? ' · ' + esc(p.perfil) : ''}</span></div>
+      <div class="hnums"><span>${fmt(p.fps)}${delta(p.dif_fps)}<i>FPS</i></span><span>${fmt(p.bajo1)}${delta(p.dif_bajo1)}<i>1 % bajo</i></span><span>${p.tirones}<i>tirones</i></span><span>${fmt(p.cpu_max)}°/${fmt(p.gpu_max)}°<i>CPU/GPU máx.</i></span></div></div>`).join('')}</div>
+    <div class="mic"><button class="sbtn" data-sup="hborrar" data-k="${esc(sel)}" data-confirm="1" data-label="Borrar historial de este juego">Borrar historial de este juego</button></div>`;
+}
 function supHtml() {
   const d = supData;
   if (!d) return '<p class="k">Leyendo supervisión…</p>';
   const c = d.config || {};
   const step = (k, v, u) => `<div class="stepper"><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="-1">−</button><span class="st">${v}${u}</span><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="1">+</button></div>`;
   const al = d.alertas.slice().reverse();
-  return `<p class="note" style="margin:0">Últimos 15 minutos de tu PC. Todo se borra solo después de 15 minutos.</p>
+  return `<p class="note" style="margin:0">Últimos 15 minutos de tu PC: las gráficas y alertas se borran solas después de 15 minutos. El resumen de cada partida se guarda en el historial.</p>
   <div><h2>FPS · las marcas rojas son tirones (${d.tirones.length})</h2><div class="chart"><canvas id="cSupFps"></canvas></div>
     <div class="axis"><span>hace 15 min</span><span>hace 10</span><span>hace 5</span><span>ahora</span></div></div>
   <div><h2>Peor frametime de cada segundo (ms) · en rojo los segundos con tirones</h2><div class="chart" style="height:120px"><canvas id="cSupFt"></canvas></div></div>
@@ -878,6 +908,7 @@ function supHtml() {
   <div><h2>Alertas (${al.length})</h2><div class="list">${al.map(a => `<div class="alrow"><span>${esc(a.msg)}${a.juego ? ` <span class="k">· ${esc(a.juego)}</span>` : ''}</span><time>${hhmm(a.t)} · ${ago(a.t)}</time></div>`).join('') || '<p class="k">Sin alertas en los últimos 15 minutos.</p>'}</div></div>
   ${d.en_curso ? `<div><h2>Partida en curso</h2>${sumCard(d.en_curso, true)}</div>` : ''}
   <div><h2>Partidas terminadas</h2><div class="list">${(d.partidas || []).map(p => sumCard(p)).join('') || '<p class="k">Cuando cierres un juego verás aquí su resumen.</p>'}</div></div>
+  <div><h2>Historial de partidas</h2>${histHtml()}</div>
   <div><h2>Alertas: cuándo avisarme</h2><div class="list">
     <div class="btrow"><span class="nm">Avisos activados</span><button class="sw" data-sup="tog" data-k="activas" aria-pressed="${!!c.activas}" aria-label="Avisos activados"></button></div>
     <div class="btrow"><span class="nm">Límite GPU</span>${step('gpu_temp', c.gpu_temp, ' °C')}</div>
@@ -913,12 +944,22 @@ function supClick(el) {
   if (a === 'tog') supOp({op: 'alertas', [el.dataset.k]: el.getAttribute('aria-pressed') !== 'true'}, 'Alertas guardadas', el);
   else if (a === 'step') { const k = el.dataset.k, v = (+c[k] || 0) + (+el.dataset.d) * (k === 'vram_pct' ? 5 : 1); supOp({op: 'alertas', [k]: v}, 'Límite guardado', el); }
   else if (a === 'borrar') { if (!armed(el)) return; supOp({op: 'borrar'}, 'Supervisión borrada', el); }
+  else if (a === 'hgame') { histGame = el.dataset.k; renderPane(); }
+  else if (a === 'hborrar') {
+    if (!armed(el)) return;
+    if (mode === 'demo') { DEMO_HIST = DEMO_HIST.filter(p => p.clave !== el.dataset.k); histData = DEMO_HIST; toast('Demostración: historial borrado'); renderPane(); return; }
+    post('api/supervision', {op: 'borrar_historial', clave: el.dataset.k}, 'Historial borrado', el).then(okk => { if (okk) { histData = null; loadSup(); } });
+  }
 }
 async function showSummary(id) {
   await loadSup();
   const p = supData && (supData.partidas || []).find(x => x.id === id);
   if (!p) return;
-  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p, false, 'cX_')}<div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button><button class="sbtn pri" data-sh="close">Listo</button></div>`);
+  if (!profData) await loadProfiles();
+  const noProf = p.clave && profData && !profData.perfiles[p.clave];
+  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p, false, 'cX_')}
+    ${noProf ? '<p class="note" style="margin:8px 0 0">Este juego no tiene perfil. Puedo recomendarte uno según tu PC y esta partida.</p>' : ''}
+    <div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button>${noProf ? `<button class="sbtn" data-sh="profrec" data-clave="${esc(p.clave)}" data-label="${esc(p.juego || '')}">✨ Perfil recomendado</button>` : ''}<button class="sbtn pri" data-sh="close">Listo</button></div>`);
   drawSum(p, 'cX_');
 }
 
@@ -947,6 +988,8 @@ async function openProfile(clave, label) {
   const sel = (id, list, val) => `<select class="inp" id="${id}"><option value="">No cambiar</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === val ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
   openSheet(`<h3>Perfil: ${esc(label)}</h3>
     <p class="note" style="margin:0">Se aplica solo al abrir el juego. Al cerrarlo, tu PC regresa a como estaba.</p>
+    <button class="sbtn" data-sh="recomendar" data-clave="${esc(clave)}" style="margin-top:10px">✨ Recomendar según mi PC</button>
+    <div id="pfWhy"></div>
     <div class="field"><label for="pfFan">Ventiladores</label>${sel('pfFan', [{id: 'auto', name: 'Automático'}, {id: 'silencioso', name: 'Silencioso'}, {id: 'maximo', name: 'Máximo'}], p.ventiladores)}</div>
     <div class="field"><label for="pfPlan">Plan de energía de Windows</label>${sel('pfPlan', o.planes || [], p.plan)}</div>
     <div class="field"><label for="pfAudio">Salida de audio</label>${sel('pfAudio', o.salidas || [], p.audio)}</div>
@@ -954,6 +997,21 @@ async function openProfile(clave, label) {
       <div class="fanCtl"><span class="swl"><button class="sw" id="pfGpuOn" aria-pressed="${p.gpu_power != null}" aria-label="Cambiar límite de la GPU"></button>Cambiar</span>
       <input type="range" id="pfGpu" min="${gp.min}" max="${gp.max}" value="${p.gpu_power || gp.default}"${p.gpu_power != null ? '' : ' disabled'} aria-label="Vatios"><span class="st" id="pfGpuTxt">${p.gpu_power || gp.default} W</span></div></div>` : ''}
     <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="prof" data-clave="${esc(clave)}">Guardar perfil</button></div>`);
+}
+const DEMO_REC = {perfil: {ventiladores: 'maximo', plan: 'p2', gpu_power: 68}, partidas: 3, razones: [
+  'Plan «Alto rendimiento»: evita que Windows baje la velocidad del CPU a media partida.',
+  'En tus partidas llegó a 84 °C: con los ventiladores al máximo se mantiene más fresco y no baja su velocidad por calor.',
+  'La GPU llegó a 84 °C: bajar su límite a 68 W (de 75 W) la enfría bastante perdiendo muy poco rendimiento.']};
+async function recommendProfile(clave, btn) {
+  let r = null;
+  if (mode === 'demo') r = DEMO_REC;
+  else { try { r = await getP('api/recomendar?clave=' + encodeURIComponent(clave)); } catch (e) {} }
+  if (!r) { toast('No pude preparar la recomendación', 'err'); return; }
+  const p = r.perfil || {}, setSel = (id, v) => { const el = $(id); if (el && v != null && [].some.call(el.options, o => o.value === String(v))) el.value = String(v); };
+  setSel('pfFan', p.ventiladores); setSel('pfPlan', p.plan);
+  if (p.gpu_power != null && $('pfGpu')) { $('pfGpuOn').setAttribute('aria-pressed', 'true'); $('pfGpu').disabled = false; $('pfGpu').value = p.gpu_power; $('pfGpuTxt').textContent = p.gpu_power + ' W'; }
+  $('pfWhy').innerHTML = `<div class="notes" style="margin-top:10px">${(r.razones || []).map(x => '• ' + esc(x)).join('\n')}</div><p class="note" style="margin:6px 0 0">Ya lo llené abajo: revísalo y toca Guardar perfil.</p>`;
+  btn && flash(btn, 'ok');
 }
 async function saveProfile(clave, btn) {
   const on = $('pfGpuOn') && $('pfGpuOn').getAttribute('aria-pressed') === 'true';
@@ -1047,6 +1105,8 @@ $('sheet').addEventListener('click', e => {
   if (a === 'close') { closeSheet(); return; }
   if (a === 'sup') { closeSheet(); tab = 'sup'; renderTabs(); renderPane(); loadSup(); return; }
   if (a === 'prof') { saveProfile(b.dataset.clave, b); return; }
+  if (a === 'recomendar') { recommendProfile(b.dataset.clave, b); return; }
+  if (a === 'profrec') { const c = b.dataset.clave; openProfile(c, b.dataset.label).then(() => recommendProfile(c)); return; }
   if (a === 'pin') { closeSheet(); changePin(b); return; }
   if (a === 'gnew' || a === 'gren') {
     const t = $('edName').value.trim();
@@ -1185,6 +1245,15 @@ $('updBtn').addEventListener('click', async () => {
   openSheet(`<h3>GameDeck ${esc((upd && upd.ultima) || '')}</h3>${updHtml()}<div class="sheetBtns"><button class="sbtn" data-sh="close">Ahora no</button></div>`);
 });
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-upd]'); if (b) updClick(b); });
+let DEMO_HIST = (() => {
+  const now = Math.floor(Date.now() / 1000), d = 86400, out = [];
+  const add = (clave, juego, ago, mins, fps, b1, tir, cpu, gpu, perfil, dfps, db1) => out.push({id: clave + ago, clave, juego, inicio: now - ago, fin: now - ago + mins * 60, segundos: mins * 60, fps, bajo1: b1, bajo01: Math.round(b1 * .7), cpu_max: cpu, gpu_max: gpu, vram_max: 78, tirones: tir, alertas: 0, perfil, dif_fps: dfps, dif_bajo1: db1});
+  add('steam:581320', 'Insurgency: Sandstorm', 2 * 3600, 74, 92.4, 61.2, 3, 74, 71, 'ventiladores al máximo · Alto rendimiento', 6.1, 9.8);
+  add('steam:581320', 'Insurgency: Sandstorm', d + 5000, 58, 86.3, 51.4, 11, 82, 76, null, -1.2, -3.5);
+  add('steam:581320', 'Insurgency: Sandstorm', 3 * d, 95, 87.5, 54.9, 8, 81, 75, null);
+  add('steam:1174180', 'Red Dead Redemption 2', 2 * d, 121, 48.7, 36.2, 14, 79, 77, null);
+  return out;
+})();
 const DEMO_UPD = {actual: '1.0.3', ultima: '1.0.4', estado: 'disponible', metodo: 'parche', tamano: 2300000, auto: true,
   notas: '• Nueva gráfica de temperaturas por núcleo\n• Corrige el aviso de tirones en juegos a más de 240 FPS\n• Mejoras en el editor de botones'};
 

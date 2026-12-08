@@ -6,6 +6,7 @@ Supervisión: últimos 15 minutos de rendimiento, tirones (stutters), alertas y 
 - Todo lo que tiene más de 15 minutos se borra solo (también los resúmenes de partidas,
   15 minutos después de cerrar el juego).
 - Las horas jugadas sí se guardan para siempre en estadisticas.json (las usa la biblioteca).
+- El resumen de cada partida (sin gráficas) se guarda en historial.json para comparar partidas.
 """
 import json
 import os
@@ -24,6 +25,9 @@ ALERT_COOLDOWN = 120                 # no repetir la misma alerta antes de esto
 DEFAULTS = {"activas": True, "gpu_temp": 83, "cpu_temp": 90, "vram_pct": 95, "tirones": True}
 CFG_FILE = rutas.data("alertas.json")
 STATS_FILE = rutas.data("estadisticas.json")
+HIST_FILE = rutas.data("historial.json")
+HIST_MAX = 300                       # partidas guardadas en el historial
+HIST_MIN_SECONDS = 60                # no guardar aperturas de un momento
 
 _lock = threading.Lock()
 
@@ -80,6 +84,58 @@ def _add_playtime(key, seconds, end):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(st, f, ensure_ascii=False, indent=1)
         os.replace(tmp, STATS_FILE)
+
+
+# ------------------------------------------------------------------ historial de partidas (permanente)
+HIST_FIELDS = ("id", "clave", "juego", "inicio", "fin", "segundos", "fps", "bajo1", "bajo01",
+               "cpu_max", "gpu_max", "vram_max", "tirones", "alertas", "perfil")
+
+
+def load_history():
+    try:
+        with open(HIST_FILE, encoding="utf-8-sig") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_history(items):
+    tmp = HIST_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(items[-HIST_MAX:], f, ensure_ascii=False)
+    os.replace(tmp, HIST_FILE)
+
+
+def add_history(summary, perfil=None):
+    if (summary.get("segundos") or 0) < HIST_MIN_SECONDS:
+        return
+    e = {k: summary.get(k) for k in HIST_FIELDS}
+    e["perfil"] = perfil
+    with _lock:
+        items = [x for x in load_history() if x.get("id") != e["id"]]
+        items.append(e)
+        _save_history(items)
+
+
+def history():
+    """Más recientes primero, con la comparación contra la partida anterior del mismo juego."""
+    items = load_history()
+    prev = {}
+    for e in items:                                 # de la más vieja a la más nueva
+        p = prev.get(e.get("clave"))
+        if p and e.get("fps") and p.get("fps"):
+            e["dif_fps"] = round(e["fps"] - p["fps"], 1)
+        if p and e.get("bajo1") and p.get("bajo1"):
+            e["dif_bajo1"] = round(e["bajo1"] - p["bajo1"], 1)
+        prev[e.get("clave")] = e
+    return items[::-1]
+
+
+def clear_history(clave=None):
+    with _lock:
+        items = [] if not clave else [x for x in load_history() if x.get("clave") != clave]
+        _save_history(items)
 
 
 # ------------------------------------------------------------------ partida en curso
@@ -167,6 +223,7 @@ class Supervisor:
         self._seq = 0
         self.on_game_start = None     # perfiles por juego
         self.on_game_end = None
+        self.profile_label = None     # texto del perfil aplicado (para el historial)
 
     # -- llamado cada segundo
     def tick(self, state, frames, game, game_key, gpu_reasons=None, cpu_clock=None):
@@ -206,6 +263,10 @@ class Supervisor:
             s = cur.summary(t, final=True)
             with _lock:
                 self.summaries.append(s)
+            try:
+                add_history(s, self.profile_label(cur.key) if self.profile_label else None)
+            except Exception as e:
+                print(f"[Historial] {e}")
             _add_playtime(cur.key, t - cur._saved, t)
             self.session = None
             if self.on_game_end:

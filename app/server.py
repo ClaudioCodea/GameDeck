@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -189,6 +190,7 @@ STATE = {}
 SUP = supervision.Supervisor()
 SUP.on_game_start = perfiles.on_game_start
 SUP.on_game_end = perfiles.on_game_end
+SUP.profile_label = perfiles.label
 
 # Motivos por los que una GPU NVIDIA baja su velocidad (NVML)
 _THROTTLE = ((0x40, "calor"), (0x20, "calor"), (0x08, "una protección del hardware"), (0x80, "falta de energía"))
@@ -715,6 +717,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, componentes.snapshot())
         elif path == "/api/supervision":
             self.send(200, SUP.report())
+        elif path == "/api/recomendar":
+            if self._pin_header():
+                clave = urllib.parse.parse_qs(self.path.split("?", 1)[-1]).get("clave", [""])[0]
+                self.send(200, perfiles.recommend(clave, supervision.history()))
+        elif path == "/api/historial":
+            self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
             self.send(200, dict(actualizar.state, actual=VERSION, auto=actualizar.auto_enabled(),
                                 instalado=actualizar.installed()))
@@ -781,6 +789,8 @@ class Handler(BaseHTTPRequestHandler):
                     supervision.set_alert_config(data)
                 elif data.get("op") == "borrar":
                     SUP.clear()
+                elif data.get("op") == "borrar_historial":
+                    supervision.clear_history(data.get("clave") or None)
                 else:
                     raise ValueError("operación desconocida")
             except Exception as e:
