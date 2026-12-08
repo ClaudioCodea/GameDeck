@@ -68,6 +68,13 @@ Qué hacer:
 - [ ] Notificaciones en el celular cuando hay alerta, aunque el panel esté cerrado.
 - [ ] Soporte para Linux o Mac (todos los de botonera son multiplataforma).
 
+## SEGURIDAD (revisión del 7 dic 2026, para la v1.0.6)
+- [x] Bloqueo general si muchos dispositivos fallan el PIN (antes solo por dispositivo; se podía rotar de IP)
+- [x] Órdenes solo en JSON y con origen correcto (una página web ajena ya no puede mandar órdenes desde tu navegador)
+- [x] Rutas de programas, dispositivos y perfiles ahora piden PIN para leerse (antes cualquiera en tu Wi-Fi las veía)
+- [x] Ajustes → Seguridad: cambiar PIN desde el panel y ver avisos de intentos fallidos
+- [ ] Probar todo lo anterior en la PC antes de publicar la v1.0.6
+
 ## LO QUE YA NOS DISTINGUE (no perder)
 - Monitor + botonera + control del juego en un solo panel.
 - Perfiles automáticos por juego que se aplican y se deshacen solos.

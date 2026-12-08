@@ -199,6 +199,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper .st{font:600 22px/1 "Barlow Condensed",system-ui,sans-serif;min-width:3.4em;text-align:center}
 .ftTrace{min-height:46px}
+.bigPin{font:700 40px ui-monospace,Consolas,monospace;letter-spacing:8px;text-align:center;margin:8px 0;color:var(--ink)}
 .notes{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:40vh;overflow:auto;font-size:14px;color:var(--ink)}
 #updBar{background:#1b2633;border-color:#2f6d8e}
 /* Biblioteca */
@@ -381,7 +382,7 @@ try {
 } catch (e) { pin = new URLSearchParams(location.search).get('pin') || ''; }
 $('pinForm').addEventListener('submit', e => {
   e.preventDefault();
-  pin = $('pinIn').value.trim();
+  pin = $('pinIn').value.trim(); pinBad = false;
   try { localStorage.setItem('pcpin', pin); } catch (er) {}
   $('pinForm').classList.remove('show');
   toast('PIN guardado', 'ok');
@@ -393,6 +394,14 @@ try { tab = localStorage.getItem('pctab') || 'g0'; } catch (e) {}
 function toast(msg, cls = '', ms = 2500) {
   const t = $('toast'); t.textContent = msg; t.className = 'toast ' + cls; t.style.opacity = 1;
   clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; }, ms);
+}
+// Lecturas con datos personales (programas, dispositivos, perfiles): llevan el PIN
+let pinBad = false;     // no repetir con un PIN que ya falló (las consultas periódicas bloquearían el acceso)
+async function getP(url) {
+  if (!pin || pinBad) { needPin(); return null; }
+  const r = await fetch(url, {cache: 'no-store', headers: {'X-Pin': pin}});
+  if (r.status === 401) { pinBad = true; needPin(); return null; }
+  return r.ok ? r.json() : null;
 }
 function needPin() { $('pinForm').classList.add('show'); $('pinIn').focus(); }
 function setGroups(g) { groups = g; if (tab[0] === 'g' && !groups[+tab.slice(1)]) tab = 'g0'; renderTabs(); renderPane(); }
@@ -477,11 +486,29 @@ function cfgHtml() {
   <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
     <div class="list">${profRows()}</div></div>
   <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
-  <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
+  <div><h2>Seguridad</h2>
+    <p class="note" style="margin:0 0 10px">GameDeck solo responde a tu red local. Los botones y los datos de tus programas piden el PIN; tras varios intentos equivocados se bloquea un rato. Si compartiste tu código o tu PIN, cámbialo: los demás dispositivos tendrán que escribir el nuevo.</p>
+    ${(secData && secData.avisos && secData.avisos.length) ? `<div class="list">${secData.avisos.slice().reverse().map(a => `<div class="btrow"><span class="nm">${esc(a.msg)}</span><span class="k">${new Date(a.t * 1000).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></div>`).join('')}</div>` : '<p class="k" style="margin:0 0 10px">Sin avisos de seguridad.</p>'}
+    <button class="sbtn" data-cfg="pin">Cambiar PIN</button></div>
+  <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
+let secData = null;
 async function loadCfg() {
-  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); if (tab === 'cfg') renderPane(); return; }
+  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; if (tab === 'cfg') renderPane(); return; }
   try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
+  if (pin) { try { const j = await getP('api/seguridad'); if (j) { secData = j; if (tab === 'cfg' && !editing) renderPane(); } } catch (e) {} }
+}
+async function changePin(btn) {
+  if (mode === 'demo') { toast('Demostración: aquí se generaría un PIN nuevo'); return; }
+  if (!pin) { needPin(); return; }
+  try {
+    const r = await fetch('api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin, op: 'pin_nuevo'})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.pin) { if (r.status === 401) needPin(); toast(j.error || 'No se pudo cambiar el PIN', 'err'); return; }
+    pin = j.pin; try { localStorage.setItem('pcpin', pin); } catch (e) {}
+    openSheet(`<h3>Tu PIN nuevo</h3><p class="bigPin">${esc(pin)}</p><p class="note">Este dispositivo ya lo guardó. En los demás, escríbelo cuando lo pidan, o vuelve a escanear el QR de la PC (menú Inicio → GameDeck - Conectar iPad).</p><div class="sheetBtns"><button class="sbtn pri" data-sh="close">Listo</button></div>`);
+    loadCfg();
+  } catch (e) { toast('Sin conexión con la PC', 'err'); }
 }
 async function cfgOp(d, btn, label) {
   if (mode === 'demo') {
@@ -636,7 +663,7 @@ async function post(url, body, label, btn) {
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({pin}, body))});
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { needPin(); toast('PIN incorrecto', 'err'); btn && flash(btn, 'err'); return false; }
+    if (r.status === 401) { pinBad = true; needPin(); toast('PIN incorrecto', 'err'); btn && flash(btn, 'err'); return false; }
     if (r.status === 429) { toast(j.error || 'Demasiados intentos, espera un momento', 'err'); btn && flash(btn, 'err'); return false; }
     if (!r.ok) { toast(label + ': ' + (j.error || 'error'), 'err'); btn && flash(btn, 'err'); return false; }
     btn && flash(btn, 'ok'); toast(label, 'ok'); return true;
@@ -699,6 +726,7 @@ $('pane').addEventListener('click', e => {
   const cb = e.target.closest('[data-cfg]');
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
+    else if (cb.dataset.cfg === 'pin') openSheet(`<h3>¿Cambiar el PIN?</h3><p class="note">Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.</p><div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="pin">Cambiar</button></div>`);
     else { const v = cb.getAttribute('aria-pressed') !== 'true'; cfgOp({op: 'visible', clave: cb.dataset.clave, visible: v}, cb, v ? 'Juego visible' : 'Juego oculto'); }
     return;
   }
@@ -739,9 +767,9 @@ async function loadButtons() {
 async function loadDevices() {
   if (mode === 'demo') { dev = JSON.parse(JSON.stringify(DEMO_DEV)); renderPane(); return; }
   try {
-    const r = await fetch('api/devices', {cache: 'no-store'});
-    if (!r.ok) return;
-    const j = await r.json(), s = JSON.stringify(j);
+    const j = await getP('api/devices');
+    if (!j) return;
+    const s = JSON.stringify(j);
     if (s !== JSON.stringify(dev)) { dev = j; renderPane(); }
   } catch (e) {}
 }
@@ -898,7 +926,7 @@ async function showSummary(id) {
 let profData = null;
 async function loadProfiles() {
   if (mode === 'demo') profData = DEMO_PROF;
-  else { try { const r = await fetch('api/perfiles', {cache: 'no-store'}); if (r.ok) profData = await r.json(); } catch (e) {} }
+  else { try { const j = await getP('api/perfiles'); if (j) profData = j; } catch (e) {} }
   if (tab === 'cfg' && !editing) renderPane();
 }
 const FAN_TXT = {auto: 'Ventiladores automáticos', silencioso: 'Ventiladores silenciosos', maximo: 'Ventiladores al máximo'};
@@ -939,7 +967,7 @@ let editing = false, edData = null, edGroup = 0, edForm = null;
 const KIND_TXT = {teclas: 'Atajo de teclado', abrir: 'Abrir programa, carpeta o enlace', sistema: 'Acción del sistema'};
 async function loadEditor() {
   if (mode === 'demo') edData = demoEditor();
-  else { try { const r = await fetch('api/editor', {cache: 'no-store'}); if (r.ok) edData = await r.json(); } catch (e) {} }
+  else { try { const j = await getP('api/editor'); if (j) edData = j; } catch (e) {} }
   if (edData && edGroup >= edData.grupos.length) edGroup = 0;
   if (tab === 'cfg' && editing) renderPane();
 }
@@ -1019,6 +1047,7 @@ $('sheet').addEventListener('click', e => {
   if (a === 'close') { closeSheet(); return; }
   if (a === 'sup') { closeSheet(); tab = 'sup'; renderTabs(); renderPane(); loadSup(); return; }
   if (a === 'prof') { saveProfile(b.dataset.clave, b); return; }
+  if (a === 'pin') { closeSheet(); changePin(b); return; }
   if (a === 'gnew' || a === 'gren') {
     const t = $('edName').value.trim();
     edOp(a === 'gnew' ? {op: 'group_add', titulo: t} : {op: 'group_rename', grupo: edGroup, titulo: t}, a === 'gnew' ? 'Grupo creado' : 'Grupo renombrado', b)

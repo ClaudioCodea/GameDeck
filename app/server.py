@@ -577,19 +577,60 @@ def host_allowed(host):
         return False
 
 
+_global = {"hits": deque(), "until": 0.0}   # intentos fallidos de toda la red
+GLOBAL_MAX, GLOBAL_WINDOW, GLOBAL_LOCK = 30, 900, 900
+
+
+def _is_loopback(ip):
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
+
+
 def check_pin(ip, pin):
-    """None si está bien; si no, (código, mensaje). Bloquea tras 5 intentos fallidos."""
+    """None si está bien; si no, (código, mensaje).
+    Bloquea por dispositivo tras 5 fallos y, por si alguien cambia de IP para adivinar,
+    también a toda la red tras 30 fallos en 15 min (la propia PC nunca se bloquea)."""
     now = time.time()
     count, until = _fails.get(ip, [0, 0])
     if until > now:
         return 429, f"Demasiados intentos. Espera {int(until - now) + 1} s."
+    if _global["until"] > now and not _is_loopback(ip):
+        return 429, f"Demasiados intentos con PIN equivocado en tu red. Espera {int(_global['until'] - now) + 1} s."
     if secrets.compare_digest(str(pin or ""), PIN):
         _fails.pop(ip, None)
         return None
     count += 1
     until = now + min(3600, 60 * 2 ** (count - 5)) if count >= 5 else 0
     _fails[ip] = [count, until]
+    hits = _global["hits"]
+    hits.append(now)
+    while hits and hits[0] < now - GLOBAL_WINDOW:
+        hits.popleft()
+    if len(hits) >= GLOBAL_MAX:
+        _global["until"] = now + GLOBAL_LOCK
+        hits.clear()
+        SECURITY_LOG.append({"t": now, "msg": "Muchos intentos con PIN equivocado desde tu red: bloqueado 15 min."})
+        print("[Seguridad] Demasiados PIN equivocados en la red; bloqueo general 15 min")
+    if count == 5:
+        SECURITY_LOG.append({"t": now, "msg": f"5 intentos con PIN equivocado desde {ip}."})
     return 401, "PIN incorrecto"
+
+
+SECURITY_LOG = deque(maxlen=20)   # avisos para Ajustes → Seguridad
+
+
+def new_pin():
+    """Genera un PIN nuevo; los dispositivos conectados tendrán que escribirlo otra vez."""
+    global PIN
+    pin = f"{secrets.randbelow(10**6):06d}"
+    with open(PIN_FILE, "w", encoding="utf-8") as f:
+        f.write(pin)
+    PIN = pin
+    _fails.clear()
+    SECURITY_LOG.append({"t": time.time(), "msg": "PIN cambiado."})
+    return pin
 
 
 # ------------------------------------------------------------------- Servidor web
@@ -613,6 +654,21 @@ class Handler(BaseHTTPRequestHandler):
     def _guard(self):
         if not client_allowed(self.client_address[0]) or not host_allowed(self.headers.get("Host")):
             self.send(403, {"error": "solo se permite desde tu red local"})
+            return False
+        # Una página web ajena puede intentar mandar órdenes desde tu navegador: su Origin no coincide.
+        origin = self.headers.get("Origin")
+        if origin and origin != "null":
+            o = origin.split("://", 1)[-1].rstrip("/").lower()
+            if o != (self.headers.get("Host") or "").lower():
+                self.send(403, {"error": "origen no permitido"})
+                return False
+        return True
+
+    def _pin_header(self):
+        """Para lecturas con datos personales (rutas de programas, dispositivos)."""
+        bad = check_pin(self.client_address[0], self.headers.get("X-Pin"))
+        if bad:
+            self.send(bad[0], {"error": bad[1]})
             return False
         return True
 
@@ -665,13 +721,20 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/biblioteca":
             self.send(200, library_info())
         elif path == "/api/editor":
-            self.send(200, configuracion.editor_view())
+            if self._pin_header():
+                self.send(200, configuracion.editor_view())
+        elif path == "/api/seguridad":
+            if self._pin_header():
+                self.send(200, {"avisos": list(SECURITY_LOG), "bloqueados": sum(1 for c, u in _fails.values() if u > time.time())})
         elif path == "/api/perfiles":
+            if not self._pin_header():
+                return
             self.send(200, {"perfiles": perfiles.all_profiles(), "opciones": perfiles.options(),
                             "juegos": [{"clave": game_key({"id": bid}), "texto": b.get("texto")}
                                        for bid, b in buttons()["byid"].items() if b.get("carpeta") or b.get("clave")]})
         elif path == "/api/devices":
-            self.send(200, conexiones.snapshot())
+            if self._pin_header():
+                self.send(200, conexiones.snapshot())
         else:
             self.send(404, {"error": "no encontrado"})
 
@@ -682,6 +745,9 @@ class Handler(BaseHTTPRequestHandler):
         if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config",
                         "/api/supervision", "/api/perfil", "/api/actualizacion"):
             return self.send(404, {"error": "no encontrado"})
+        # Solo JSON: así un formulario de otra página no puede mandar órdenes sin que el navegador lo frene.
+        if "application/json" not in (self.headers.get("Content-Type") or "").lower():
+            return self.send(415, {"error": "petición inválida"})
         try:
             n = int(self.headers.get("Content-Length", 0))
             data = json.loads(self.rfile.read(min(n, 8192)) or b"{}")
@@ -698,6 +764,8 @@ class Handler(BaseHTTPRequestHandler):
                 op = data.get("op")
                 if op == "rescan":
                     configuracion.rescan()
+                elif op == "pin_nuevo":
+                    return self.send(200, {"ok": True, "pin": new_pin()})
                 elif op == "visible":
                     configuracion.set_visible(str(data.get("clave")), bool(data.get("visible")))
                 elif op and (op.startswith("btn_") or op.startswith("group_")):
