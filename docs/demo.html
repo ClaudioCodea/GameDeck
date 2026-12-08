@@ -1206,7 +1206,7 @@ function formHtml() {
     <div class="field"><label for="edTxt">Nombre</label><input class="inp" id="edTxt" maxlength="40" value="${esc(f.texto || '')}"></div>
     <div class="field"><label>Qué hace</label><div class="seg">${Object.keys(KIND_BTN).map(k => `<button class="sbtn${f.tipo === k ? ' on' : ''}" data-sh="tipo" data-k="${k}">${KIND_BTN[k]}</button>`).join('')}</div></div>
     <div class="field"><label for="edVal">${KIND_TXT[f.tipo]}</label>${val}<p class="note" style="margin:0">${help}</p></div>
-    ${g.juegos ? `<div class="field"><label for="edCarp">Carpeta del juego (opcional)</label><input class="inp" id="edCarp" value="${esc(f.carpeta || '')}" placeholder="D:\\\\SteamLibrary\\\\steamapps\\\\common\\\\Juego" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
+    ${g.juegos ? `<div class="field"><label for="edCarp">Carpeta del juego (opcional)</label><input class="inp" id="edCarp" value="${esc(f.carpeta || '')}" placeholder="D:\\SteamLibrary\\steamapps\\common\\Juego" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
     <div class="field"><label>Icono</label><div class="icons">${edData.iconos.map(n => `<button class="${n === f.icono ? 'on' : ''}" data-sh="icon" data-n="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.key}"/></svg></button>`).join('')}</div></div>
     <div class="btrow"><span class="nm">Pedir tocar dos veces (para evitar accidentes)</span><button class="sw" data-sh="conf" aria-pressed="${!!f.confirmar}" aria-label="Pedir confirmación"></button></div>
     <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="save">Guardar</button></div>`;

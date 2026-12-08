@@ -10,7 +10,7 @@ Competencia directa revisada:
 ## 1. ACCESO FUERA DE CASA  (prioridad alta)
 Quién lo tiene: PC HW Monitor (Cloudflare Tunnel), AIDA64, Cores.
 Qué hacer:
-- [ ] Opción sencilla: guía e integración con Tailscale (ya era el pendiente 6).
+- [x] Opción sencilla: guía e integración con Tailscale (ya era el pendiente 6).
 - [ ] Opción automática: túnel tipo Cloudflare activable desde Ajustes.
 - [ ] Conexión cifrada (HTTPS) cuando se use fuera de la red local.
 - [ ] El PIN y el código de conexión deben seguir protegiendo el acceso.
@@ -31,14 +31,14 @@ Qué hacer:
 ## 3. VARIAS PCs DESDE UN MISMO DISPLAY  (prioridad media)
 Quién lo tiene: PC HW Monitor (pestañas por PC).
 Qué hacer:
-- [ ] Guardar varias PCs en el iPad/celular y cambiar entre ellas.
+- [x] Guardar varias PCs en el iPad/celular y cambiar entre ellas.
 - [ ] Nombre y color por PC.
 
 ## 4. PRESENCIA Y CONFIANZA  (prioridad media)
 Quién lo tiene: todos están en App Store / Google Play o tienen años de comunidad.
 Qué hacer:
 - [ ] Terminar la página pública (GitHub Pages) y "Conectar" con código.
-- [ ] Hacer que la web se pueda "instalar" en la pantalla de inicio (PWA) con
+- [x] Hacer que la web se pueda "instalar" en la pantalla de inicio (PWA) con
   ícono y pantalla completa, para que se sienta como app.
 - [ ] Capturas y un video corto en la página y en el README.
 - [ ] Publicar en Reddit (r/pcmasterrace, r/Steam, r/buildapc) y foros en español.
@@ -48,23 +48,23 @@ Qué hacer:
 ## 5. INTEGRACIONES Y PLUGINS  (prioridad media)
 Quién lo tiene: Touch Portal (OBS, Philips Hue, domótica, plugins), Macro Deck.
 Qué hacer:
-- [ ] OBS (ya era el pendiente 7): escenas, grabar, transmitir, micrófono.
-- [ ] Spotify / reproductor con portada y control.
-- [ ] Más tipos de botón: multiacción (varios pasos), texto, abrir web, carpeta.
+- [x] OBS (ya era el pendiente 7): escenas, grabar, transmitir, micrófono.
+- [x] Spotify / reproductor con portada y control.
+- [x] Más tipos de botón: multiacción (varios pasos), texto, abrir web, carpeta.
 - [ ] A futuro: sistema sencillo de plugins para que otros agreguen funciones.
 
 ## 6. FUNCIONES DE MONITOREO QUE OTROS TIENEN  (prioridad baja)
-- [ ] Red: velocidad de subida/bajada y ping (PC HW Monitor, Pulse, MetricViewer).
-- [ ] Discos: lectura/escritura, temperatura y salud SSD (Cores, Pulse).
-- [ ] Consumo en watts de CPU y GPU con gráfica (MetricViewer).
+- [x] Red: velocidad de subida/bajada y ping (PC HW Monitor, Pulse, MetricViewer).
+- [x] Discos: lectura/escritura, temperatura y salud SSD (Cores, Pulse).
+- [x] Consumo en watts de CPU y GPU con gráfica (MetricViewer).
 - [ ] Historial más largo opcional (hoy 15 min; PC HW Monitor guarda 1 hora).
-- [ ] Tablero personalizable: mover y elegir tarjetas (MetricViewer, Pitikapp).
-- [ ] Temas de color claro/oscuro (PC HW Monitor tiene 9 paletas).
+- [x] Tablero personalizable: mover y elegir tarjetas (MetricViewer, Pitikapp).
+- [x] Temas de color claro/oscuro (PC HW Monitor tiene 9 paletas).
 - [ ] Más idiomas (PC HW Monitor tiene 14); empezar con inglés.
 
 ## 7. EXTRAS QUE NOS DIFERENCIARÍAN MÁS  (ideas)
 - [ ] "¿Puedo correr este juego?" con el hardware detectado (Zal lo tiene).
-- [ ] Comparar sesiones del mismo juego (antes/después de un cambio de ajustes).
+- [x] Comparar sesiones del mismo juego (antes/después de un cambio de ajustes).
 - [ ] Notificaciones en el celular cuando hay alerta, aunque el panel esté cerrado.
 - [ ] Soporte para Linux o Mac (todos los de botonera son multiplataforma).
 
@@ -74,6 +74,17 @@ Qué hacer:
 - [x] Rutas de programas, dispositivos y perfiles ahora piden PIN para leerse (antes cualquiera en tu Wi-Fi las veía)
 - [x] Ajustes → Seguridad: cambiar PIN desde el panel y ver avisos de intentos fallidos
 - [ ] Probar todo lo anterior en la PC antes de publicar la v1.0.6
+
+## HECHO PARA LA v1.0.6 (7 dic 2026, falta probar en la PC)
+- [x] Historial de partidas (solo resúmenes) con comparación contra la partida anterior
+- [x] Perfil recomendado según el hardware y las partidas anteriores
+- [x] Tema claro / oscuro / automático y manifiesto para instalar el panel como app
+- [x] Fuera de casa con Tailscale (dirección y código en bienvenida y Ajustes)
+- [x] Varias PCs: lista en la página Conectar y botón "Mis PCs"
+- [x] Red, ping, disco, consumo; discos en Componentes; tablero personalizable
+- [x] Botones de varios pasos, OBS Studio, lo que suena ahora
+- [ ] Probar todo en la PC (y OBS con OBS real) antes de publicar la v1.0.6
+- [ ] Pendiente del usuario: capturas, video y publicación en Reddit; firma digital (tiene costo); inglés
 
 ## LO QUE YA NOS DISTINGUE (no perder)
 - Monitor + botonera + control del juego en un solo panel.
