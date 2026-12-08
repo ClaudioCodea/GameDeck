@@ -263,10 +263,7 @@ class Supervisor:
             s = cur.summary(t, final=True)
             with _lock:
                 self.summaries.append(s)
-            try:
-                add_history(s, self.profile_label(cur.key) if self.profile_label else None)
-            except Exception as e:
-                print(f"[Historial] {e}")
+            threading.Thread(target=self._save_history, args=(s, cur.key), daemon=True).start()
             _add_playtime(cur.key, t - cur._saved, t)
             self.session = None
             if self.on_game_end:
@@ -335,6 +332,12 @@ class Supervisor:
                 self.alerts.popleft()
             while self.summaries and t - self.summaries[0]["fin"] > KEEP:
                 self.summaries.popleft()
+
+    def _save_history(self, summary, key):
+        try:
+            add_history(summary, self.profile_label(key) if self.profile_label else None)
+        except Exception as e:
+            print(f"[Historial] {e}")
 
     def clear(self):
         with _lock:

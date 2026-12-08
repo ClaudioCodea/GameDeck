@@ -304,7 +304,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
   <section class="p ctl">
     <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
     <form class="pin" id="pinForm">
-      <label for="pinIn">Escribe el PIN que aparece en la ventana del servidor (o en pin.txt).</label>
+      <label for="pinIn">Escribe el PIN de GameDeck: está en la página de bienvenida de tu PC (menú Inicio → GameDeck - Conectar iPad).</label>
       <input id="pinIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="000000">
       <button type="submit">Guardar</button>
     </form>
@@ -642,7 +642,7 @@ function hwHtml() {
     <div class="fans">${h.fans.map(f => fanCard(f, h.min)).join('') || (h.pawnio === false
       ? '<p class="k">Para ver y mover los ventiladores del CPU y la tarjeta madre falta instalar <b>PawnIO</b> en la PC (pawnio.eu). Después reinicia la PC.</p>'
       : '<p class="k">Tu equipo no deja controlar sus ventiladores desde GameDeck (es normal en laptops y en algunas tarjetas madre). Se manejan solos.</p>')}</div>
-    <p class="note">Por seguridad: mínimo ${h.min}% en manual. Si el CPU llega a ${h.limits.cpu} °C o la GPU a ${h.limits.gpu} °C, todo regresa a automático; también al cerrar el servidor.</p></div>
+    <p class="note">Por seguridad: mínimo ${h.min}% en manual. Si el CPU llega a ${h.limits.cpu} °C o la GPU a ${h.limits.gpu} °C, todo regresa a automático; también al cerrar GameDeck.</p></div>
   ${gp ? `<div><h2>Límite de energía de la GPU</h2><div class="fanCtl"><input type="range" id="gpR" min="${Math.round(gp.min)}" max="${Math.round(gp.max)}" value="${Math.round(gp.limit)}" aria-label="Límite de energía GPU"><span class="st" id="gpTxt">${Math.round(gp.limit)} W</span>
     <button class="sbtn sm" data-hw="gpu-default" data-w="${Math.round(gp.default)}">Original</button></div>
     <p class="note">Consumo actual ${ok(gp.draw) ? Math.round(gp.draw) + ' W' : '--'} · original ${Math.round(gp.default)} W.</p></div>` : ''}
@@ -963,7 +963,7 @@ async function loadSup() {
   else {
     try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {}
     if (!histData || Date.now() - histT > 30000) {     // el historial cambia poco
-      try { const r = await fetch('api/historial', {cache: 'no-store'}); if (r.ok) { histData = (await r.json()).partidas; histT = Date.now(); } } catch (e) {}
+      if (pin && !pinBad) { try { const j = await getP('api/historial'); if (j) { histData = j.partidas; histT = Date.now(); } } catch (e) {} }
     }
   }
   if (tab === 'sup' && !sliding) renderPane();

@@ -18,7 +18,7 @@ XBOX GAME BAR
 Los botones de grabar usan Xbox Game Bar, que viene con Windows. Si tu PC no la tiene, el instalador te ofrece instalarla gratis desde Microsoft Store.
 
 PRIVACIDAD
-GameDeck solo responde a dispositivos de tu red local. Los botones piden un PIN de 6 dígitos. No manda tus datos a ningún lado; solo descarga las portadas de tus juegos de Steam.
+GameDeck solo responde a dispositivos de tu red local. Los botones piden un PIN de 6 dígitos. No manda tus datos a ningún lado. Solo se conecta a internet para descargar las portadas de Steam, revisar en GitHub si hay una versión nueva y medir el ping.
 
 AVISO "WINDOWS PROTEGIÓ TU PC"
 Si apareció al abrir este instalador, es porque GameDeck todavía no tiene firma digital. Su código es abierto y puedes revisarlo en GitHub.

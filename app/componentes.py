@@ -5,7 +5,6 @@ y límite de energía de la GPU (NVML), con protecciones de temperatura.
 import atexit
 import ctypes
 import json
-import os
 import re
 import subprocess
 import threading
@@ -51,9 +50,7 @@ def _lhm_tree():
     return t
 
 
-def _num(v):
-    m = re.search(r"-?\d+(?:[.,]\d+)?", str(v or ""))
-    return float(m.group().replace(",", ".")) if m else None
+_num = lhm.num          # mismo lector de números que el panel
 
 
 def _lhm_set(cid, value):
@@ -368,8 +365,8 @@ def snapshot():
     try:
         fl, temps = fans()
         err = None
-    except Exception as e:
-        fl, temps, err = [], {}, "No pude leer LibreHardwareMonitor. ¿Está abierto?"
+    except Exception:
+        fl, temps, err = [], {}, "No pude leer los sensores. Reinicia GameDeck; si sigue igual, revisa la página de bienvenida en la PC."
     try:
         pl = plans()
     except Exception:

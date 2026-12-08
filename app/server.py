@@ -360,7 +360,8 @@ def _check(state, title, detail):
 
 def qrcode_ok():
     try:
-        import qrcode.image.svg  # noqa: F401
+        import importlib
+        importlib.import_module("qrcode.image.svg")
         return True
     except Exception:
         return False
@@ -862,7 +863,8 @@ class Handler(BaseHTTPRequestHandler):
             if self._pin_header():
                 self.send(200, medios.now_playing())
         elif path == "/api/historial":
-            self.send(200, {"partidas": supervision.history()})
+            if self._pin_header():
+                self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
             self.send(200, dict(actualizar.state, actual=VERSION, auto=actualizar.auto_enabled(),
                                 instalado=actualizar.installed()))

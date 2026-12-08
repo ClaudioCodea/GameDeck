@@ -23,7 +23,12 @@ a{color:#4fc3ff}
 
 <h2>El programa</h2>
 <p>GameDeck funciona completamente dentro de tu red local. No crea cuentas, no envía tus datos a ningún servidor y no usa analíticas. Las temperaturas, juegos, dispositivos y configuraciones se quedan en tu computadora.</p>
-<p>La única conexión a internet que hace el programa es para descargar las portadas de tus juegos de Steam desde los servidores de Steam, una sola vez por juego.</p>
+<p>El programa solo se conecta a internet para tres cosas, sin mandar ningún dato tuyo:</p>
+<ul>
+<li>Descargar las portadas de tus juegos de Steam desde los servidores de Steam, una sola vez por juego.</li>
+<li>Revisar en GitHub si hay una versión nueva de GameDeck (cada 6 horas; se puede apagar en Ajustes) y, si tú lo pides, descargarla.</li>
+<li>Medir el ping: cada 5 segundos abre y cierra una conexión con Cloudflare (1.1.1.1) o Google (8.8.8.8) para saber cuánto tarda. No se envía ningún dato.</li>
+</ul>
 
 <h2>Este sitio web</h2>
 <p>Este sitio se aloja en GitHub Pages. GitHub puede registrar datos técnicos de las visitas (como la dirección IP) para operar y proteger su servicio, según su propia política de privacidad.</p>
