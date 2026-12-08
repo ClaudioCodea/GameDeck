@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="GameDeck">
 <meta name="theme-color" content="#07090c">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>try{var gt=localStorage.getItem('gdtheme');if(gt==='light'||gt==='dark')document.documentElement.setAttribute('data-theme',gt);}catch(e){}</script>
 <link rel="icon" href="icon.png">
 <title>GameDeck demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +22,9 @@
    COLOUR near-black ground; CPU blue, GPU green; amber and red only for heat and danger
    TYPE Barlow Condensed for figures + Inter for labels
    LAYOUT landscape: monitor left, control deck right; portrait: monitor on top, deck below */
-:root{color-scheme:dark;--bg:#07090c;--panel:#0f1318;--key:#161b22;--keyOn:#1f2731;--line:#1e252e;--ink:#eef2f6;--mute:#8b97a4;--cpu:#4fc3ff;--gpu:#7ee35a;--fps:#ffffff;--warn:#ffb020;--hot:#ff4d4d}
+:root{color-scheme:dark;--bg:#07090c;--panel:#0f1318;--key:#161b22;--keyOn:#1f2731;--line:#1e252e;--ink:#eef2f6;--mute:#8b97a4;--cpu:#4fc3ff;--gpu:#7ee35a;--fps:#ffffff;--warn:#ffb020;--hot:#ff4d4d;--track:#1a2027;--track2:#2a323c;--armed:#4a2225;--alertBg:#2c1c20;--okBg:#1d2b20;--okLine:#45703a;--updBg:#1b2633;--accLine:#2f6d8e;--up:#3ecf8e;--down:#ff6b6b;--onAcc:#04121b;--knob:#eef2f6}
+:root[data-theme=light]{color-scheme:light;--bg:#eef1f5;--panel:#ffffff;--key:#f3f5f8;--keyOn:#e3e9f0;--line:#d6dde5;--ink:#111821;--mute:#5a6572;--cpu:#0a7fc0;--gpu:#2f8f17;--fps:#111821;--warn:#b86e00;--hot:#d12b2b;--track:#e2e7ed;--track2:#c9d1da;--armed:#fbe1e1;--alertBg:#fdecea;--okBg:#e8f5e3;--okLine:#8cc47a;--updBg:#e5f0fa;--accLine:#8dbfe0;--up:#1d9a5e;--down:#d12b2b;--onAcc:#ffffff;--knob:#ffffff}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#eef1f5;--panel:#ffffff;--key:#f3f5f8;--keyOn:#e3e9f0;--line:#d6dde5;--ink:#111821;--mute:#5a6572;--cpu:#0a7fc0;--gpu:#2f8f17;--fps:#111821;--warn:#b86e00;--hot:#d12b2b;--track:#e2e7ed;--track2:#c9d1da;--armed:#fbe1e1;--alertBg:#fdecea;--okBg:#e8f5e3;--okLine:#8cc47a;--updBg:#e5f0fa;--accLine:#8dbfe0;--up:#1d9a5e;--down:#d12b2b;--onAcc:#ffffff;--knob:#ffffff}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -55,7 +59,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .legend{display:flex;gap:12px;color:var(--mute);font-size:13px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .memP{grid-area:mem}
-.bar{height:10px;border-radius:5px;background:#1a2027;overflow:hidden;margin-top:6px}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin-top:6px}
 .bar>div{height:100%;border-radius:5px;width:0;transition:width .6s ease}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .mv{font-size:26px;white-space:nowrap}
@@ -88,19 +92,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .mic .st{font:600 24px/1 "Barlow Condensed",system-ui,sans-serif;width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 .sbtn{-webkit-appearance:none;appearance:none;font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
 .sbtn.hot{border-color:var(--hot);color:var(--hot)}
-.sbtn.armed{background:#4a2225;border-color:var(--hot)}
+.sbtn.armed{background:var(--armed);border-color:var(--hot)}
 .pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px;gap:8px}
 .pad{padding:10px 12px;border-radius:12px;background:var(--key);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .pad.off{opacity:.45}
 .pad b{font-size:14px}.pad .k{font-size:12px}
-.cells{display:flex;gap:3px}.cells i{flex:1;height:6px;border-radius:2px;background:#252c35}
+.cells{display:flex;gap:3px}.cells i{flex:1;height:6px;border-radius:2px;background:var(--track2)}
 .cells i.f{background:var(--gpu)}.cells.low i.f{background:var(--hot)}.cells.mid i.f{background:var(--warn)}
 .btrow{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--key)}
 .btrow .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .btrow .k{white-space:nowrap}
 .btrow .k.c{color:var(--gpu)}
-.sw{-webkit-appearance:none;appearance:none;flex:none;width:56px;height:32px;border-radius:16px;border:0;background:#2a323c;position:relative;cursor:pointer}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--ink);transition:left .2s}
+.sw{-webkit-appearance:none;appearance:none;flex:none;width:56px;height:32px;border-radius:16px;border:0;background:var(--track2);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--knob);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
 .sw[aria-pressed=true]{background:var(--cpu)}
 .sw[aria-pressed=true]::after{left:27px}
 .note{color:var(--mute);font-size:13px;margin:8px 0 0}
@@ -108,7 +112,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .seg .sbtn.on{border-color:var(--cpu);color:var(--cpu)}
 .fans{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-gap:10px;gap:10px}
 .fan{padding:12px 14px;border-radius:12px;background:var(--key);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.fan.man{border-color:#2f6d8e}
+.fan.man{border-color:var(--accLine)}
 .fanHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fanHead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fanNums{display:flex;align-items:baseline;gap:14px}
@@ -121,7 +125,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .swl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
 .sbtn.sm{min-height:36px;padding:0 10px;font-size:13px}
 .rn{display:flex;gap:6px}.rn input{flex:1;font:16px Inter,system-ui,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.alert{padding:10px 14px;border-radius:12px;border:1px solid var(--hot);color:var(--hot);background:#2c1c20;font-size:14px}
+.alert{padding:10px 14px;border-radius:12px;border:1px solid var(--hot);color:var(--hot);background:var(--alertBg);font-size:14px}
 .gm{display:grid;grid-template-columns:150px minmax(0,1fr);grid-gap:18px;gap:18px;align-items:center}
 .gmCover{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(165deg,hsl(var(--h) 45% 26%),hsl(var(--h) 40% 9%))}
 .gmCover img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover}
@@ -132,7 +136,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .live i{width:8px;height:8px;border-radius:50%;background:var(--gpu);box-shadow:0 0 8px var(--gpu)}
 .gmRow{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px}
 .gmRow b{color:var(--ink);font-weight:600}
-.back{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#1d2b20;border:1px solid #45703a;font-size:14px}
+.back{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--okBg);border:1px solid var(--okLine);font-size:14px}
 .back span{flex:1 1 160px}
 .key.on{border-color:var(--hot)}
 @media (max-width:520px){.gm{grid-template-columns:110px minmax(0,1fr)}}
@@ -140,6 +144,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .cv{-webkit-appearance:none;appearance:none;position:relative;padding:0;margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:2/3;background:var(--key);color:var(--ink);font:inherit;cursor:pointer;transition:transform .08s,border-color .2s;touch-action:manipulation}
 .cv img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
 .cv .ph{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px;text-align:left;background:linear-gradient(165deg,hsl(var(--h) 45% 26%),hsl(var(--h) 40% 9%))}
+.cv .ph{color:#eef2f6}
 .cv .ph svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
 .cv .ph span{font:600 22px/1.05 "Barlow Condensed",system-ui,sans-serif}
 .cv:active{transform:scale(.97)}
@@ -153,21 +158,21 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .key:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
 .key.ok{border-color:var(--gpu)}
 .key.err{border-color:var(--hot)}
-.key.armed{background:#4a2225;border-color:var(--hot)}
+.key.armed{background:var(--armed);border-color:var(--hot)}
 .key.danger svg{color:var(--hot)}
 .pin{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--key);border:1px solid var(--warn)}
 .pin.show{display:flex}
 .pin label{flex:1 1 100%;font-size:14px}
 .pin input{font:600 20px/1 "Barlow Condensed",system-ui,sans-serif;letter-spacing:.2em;width:9em;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .pin input:focus{outline:2px solid var(--cpu)}
-.pin button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--cpu);color:#04121b;cursor:pointer}
+.pin button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--cpu);color:var(--onAcc);cursor:pointer}
 /* Hojas (resúmenes y editores) */
 .sheetBg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
 .sheetBg.show{display:flex}
 .sheet{width:100%;max-width:600px;max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;-webkit-user-select:text;user-select:text}
 .sheet h3{margin:0;font:600 26px/1.1 "Barlow Condensed",system-ui,sans-serif}
 .sheetBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.sbtn.pri{background:var(--cpu);border-color:var(--cpu);color:#04121b;font-weight:600}
+.sbtn.pri{background:var(--cpu);border-color:var(--cpu);color:var(--onAcc);font-weight:600}
 @media (min-width:700px){.sheetBg{align-items:center}}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>label{font-size:13px;color:var(--mute)}
@@ -188,6 +193,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .chart{position:relative;height:150px}
 .chart canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;grid-gap:6px 14px;gap:6px 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.hnums{display:flex;flex-wrap:wrap;grid-gap:4px 16px;gap:4px 16px;font-variant-numeric:tabular-nums}
+.hnums span{font-weight:700}.hnums i{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
+.up{color:var(--up);font-size:12px}.down{color:var(--down);font-size:12px}
 .stat4{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));grid-gap:8px;gap:8px}
 .stat4>div{background:var(--key);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat4 .n{font-size:30px;display:block;margin-top:4px}
@@ -201,7 +210,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .ftTrace{min-height:46px}
 .bigPin{font:700 40px ui-monospace,Consolas,monospace;letter-spacing:8px;text-align:center;margin:8px 0;color:var(--ink)}
 .notes{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:40vh;overflow:auto;font-size:14px;color:var(--ink)}
-#updBar{background:#1b2633;border-color:#2f6d8e}
+#updBar{background:var(--updBg);border-color:var(--accLine)}
 /* Biblioteca */
 .covers.rec{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .cv .badge{position:absolute;right:8px;top:8px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:600}
@@ -486,13 +495,24 @@ function cfgHtml() {
   <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
     <div class="list">${profRows()}</div></div>
   <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
+  <div><h2>Apariencia en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['dark', 'Oscuro'], ['light', 'Claro']].map(t => `<button class="sbtn${theme === t[0] ? ' on' : ''}" data-cfg="theme" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
+    <p class="note">Automático sigue el modo claro u oscuro de tu iPad o celular.</p></div>
   <div><h2>Seguridad</h2>
     <p class="note" style="margin:0 0 10px">GameDeck solo responde a tu red local. Los botones y los datos de tus programas piden el PIN; tras varios intentos equivocados se bloquea un rato. Si compartiste tu código o tu PIN, cámbialo: los demás dispositivos tendrán que escribir el nuevo.</p>
     ${(secData && secData.avisos && secData.avisos.length) ? `<div class="list">${secData.avisos.slice().reverse().map(a => `<div class="btrow"><span class="nm">${esc(a.msg)}</span><span class="k">${new Date(a.t * 1000).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></div>`).join('')}</div>` : '<p class="k" style="margin:0 0 10px">Sin avisos de seguridad.</p>'}
     <button class="sbtn" data-cfg="pin">Cambiar PIN</button></div>
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
-let secData = null;
+let secData = null, theme = 'auto';
+try { theme = localStorage.getItem('gdtheme') || 'auto'; } catch (e) {}
+function setTheme(t) {
+  theme = t;
+  try { localStorage.setItem('gdtheme', t); } catch (e) {}
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const m = document.querySelector('meta[name=theme-color]'); if (m && bg) m.setAttribute('content', bg);
+  renderPane();
+}
 async function loadCfg() {
   if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; if (tab === 'cfg') renderPane(); return; }
   try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
@@ -726,6 +746,7 @@ $('pane').addEventListener('click', e => {
   const cb = e.target.closest('[data-cfg]');
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
+    else if (cb.dataset.cfg === 'theme') setTheme(cb.dataset.k);
     else if (cb.dataset.cfg === 'pin') openSheet(`<h3>¿Cambiar el PIN?</h3><p class="note">Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.</p><div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="pin">Cambiar</button></div>`);
     else { const v = cb.getAttribute('aria-pressed') !== 'true'; cfgOp({op: 'visible', clave: cb.dataset.clave, visible: v}, cb, v ? 'Juego visible' : 'Juego oculto'); }
     return;
@@ -842,9 +863,15 @@ function handleLive(s) {
 
 // ---------- Supervisión
 let supData = null;
+let histData = null, histGame = null, histT = 0;
 async function loadSup() {
-  if (mode === 'demo') supData = demoSup();
-  else { try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {} }
+  if (mode === 'demo') { supData = demoSup(); histData = DEMO_HIST; }
+  else {
+    try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {}
+    if (!histData || Date.now() - histT > 30000) {     // el historial cambia poco
+      try { const r = await fetch('api/historial', {cache: 'no-store'}); if (r.ok) { histData = (await r.json()).partidas; histT = Date.now(); } } catch (e) {}
+    }
+  }
   if (tab === 'sup' && !sliding) renderPane();
 }
 setInterval(() => { if (tab === 'sup' && mode !== 'off') loadSup(); }, 5000);
@@ -864,13 +891,33 @@ function drawSum(p, pre = 'cS_') {
   plot(pre + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
     series: [{pts: pts.map(q => [q[0], q[1]]), color: '--fps'}]});
 }
+const dateTxt = t => new Date(t * 1000).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'}) + ' ' + hhmm(t);
+function delta(v) {
+  if (!ok(v) || Math.abs(v) < 1) return '';
+  return ` <span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'}${Math.abs(Math.round(v))}</span>`;
+}
+function histHtml() {
+  const H = histData || [];
+  if (!H.length) return '<p class="k">Cuando termines una partida de más de 1 minuto, su resumen quedará aquí para compararla con las siguientes.</p>';
+  const games = [];
+  H.forEach(p => { if (games.indexOf(p.clave) < 0) games.push(p.clave); });
+  const sel = games.indexOf(histGame) >= 0 ? histGame : games[0];
+  const rows = H.filter(p => p.clave === sel);
+  const name = (rows[0] && rows[0].juego) || 'Juego';
+  const best = Math.max.apply(null, rows.map(p => p.fps || 0));
+  return `<div class="seg" style="flex-wrap:wrap">${games.slice(0, 8).map(g => { const p = H.find(x => x.clave === g); return `<button class="sbtn sm${g === sel ? ' on' : ''}" data-sup="hgame" data-k="${esc(g)}">${esc(p.juego || 'Juego')}</button>`; }).join('')}</div>
+    <p class="note" style="margin:8px 0">${esc(name)}: ${rows.length} partida${rows.length === 1 ? '' : 's'} · mejor promedio ${fmt(best)} FPS. Las flechas comparan con la partida anterior.</p>
+    <div class="list">${rows.slice(0, 15).map(p => `<div class="hrow"><div><b>${dateTxt(p.inicio)}</b><span class="k"> · ${durTxt(p.segundos)}${p.perfil ? ' · ' + esc(p.perfil) : ''}</span></div>
+      <div class="hnums"><span>${fmt(p.fps)}${delta(p.dif_fps)}<i>FPS</i></span><span>${fmt(p.bajo1)}${delta(p.dif_bajo1)}<i>1 % bajo</i></span><span>${p.tirones}<i>tirones</i></span><span>${fmt(p.cpu_max)}°/${fmt(p.gpu_max)}°<i>CPU/GPU máx.</i></span></div></div>`).join('')}</div>
+    <div class="mic"><button class="sbtn" data-sup="hborrar" data-k="${esc(sel)}" data-confirm="1" data-label="Borrar historial de este juego">Borrar historial de este juego</button></div>`;
+}
 function supHtml() {
   const d = supData;
   if (!d) return '<p class="k">Leyendo supervisión…</p>';
   const c = d.config || {};
   const step = (k, v, u) => `<div class="stepper"><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="-1">−</button><span class="st">${v}${u}</span><button class="sbtn sm" data-sup="step" data-k="${k}" data-d="1">+</button></div>`;
   const al = d.alertas.slice().reverse();
-  return `<p class="note" style="margin:0">Últimos 15 minutos de tu PC. Todo se borra solo después de 15 minutos.</p>
+  return `<p class="note" style="margin:0">Últimos 15 minutos de tu PC: las gráficas y alertas se borran solas después de 15 minutos. El resumen de cada partida se guarda en el historial.</p>
   <div><h2>FPS · las marcas rojas son tirones (${d.tirones.length})</h2><div class="chart"><canvas id="cSupFps"></canvas></div>
     <div class="axis"><span>hace 15 min</span><span>hace 10</span><span>hace 5</span><span>ahora</span></div></div>
   <div><h2>Peor frametime de cada segundo (ms) · en rojo los segundos con tirones</h2><div class="chart" style="height:120px"><canvas id="cSupFt"></canvas></div></div>
@@ -878,6 +925,7 @@ function supHtml() {
   <div><h2>Alertas (${al.length})</h2><div class="list">${al.map(a => `<div class="alrow"><span>${esc(a.msg)}${a.juego ? ` <span class="k">· ${esc(a.juego)}</span>` : ''}</span><time>${hhmm(a.t)} · ${ago(a.t)}</time></div>`).join('') || '<p class="k">Sin alertas en los últimos 15 minutos.</p>'}</div></div>
   ${d.en_curso ? `<div><h2>Partida en curso</h2>${sumCard(d.en_curso, true)}</div>` : ''}
   <div><h2>Partidas terminadas</h2><div class="list">${(d.partidas || []).map(p => sumCard(p)).join('') || '<p class="k">Cuando cierres un juego verás aquí su resumen.</p>'}</div></div>
+  <div><h2>Historial de partidas</h2>${histHtml()}</div>
   <div><h2>Alertas: cuándo avisarme</h2><div class="list">
     <div class="btrow"><span class="nm">Avisos activados</span><button class="sw" data-sup="tog" data-k="activas" aria-pressed="${!!c.activas}" aria-label="Avisos activados"></button></div>
     <div class="btrow"><span class="nm">Límite GPU</span>${step('gpu_temp', c.gpu_temp, ' °C')}</div>
@@ -891,7 +939,7 @@ function drawSup() {
   const d = supData; if (!d) return;
   const t1 = d.ahora, t0 = t1 - d.conserva, P = d.puntos;
   const stSecs = {}; d.tirones.forEach(s => { stSecs[Math.floor(s[0])] = 1; });
-  plot('cSupFps', {t0, t1, ymax: niceMax(Math.max.apply(null, P.map(p => p[1] || 0).concat([60])), 30), label: 'FPS (blanco) · 1 % bajo (azul)',
+  plot('cSupFps', {t0, t1, ymax: niceMax(Math.max.apply(null, P.map(p => p[1] || 0).concat([60])), 30), label: 'FPS (línea gruesa) · 1 % bajo (azul)',
     series: [{pts: P.map(p => [p[0], p[1]]), color: '--fps'}, {pts: P.map(p => [p[0], p[2]]), color: '--cpu', w: 1.5, alpha: .9}],
     marks: d.tirones.map(s => s[0])});
   const ftMax = Math.min(250, niceMax(Math.max.apply(null, P.map(p => p[3] || 0).concat([33])), 25));
@@ -913,12 +961,22 @@ function supClick(el) {
   if (a === 'tog') supOp({op: 'alertas', [el.dataset.k]: el.getAttribute('aria-pressed') !== 'true'}, 'Alertas guardadas', el);
   else if (a === 'step') { const k = el.dataset.k, v = (+c[k] || 0) + (+el.dataset.d) * (k === 'vram_pct' ? 5 : 1); supOp({op: 'alertas', [k]: v}, 'Límite guardado', el); }
   else if (a === 'borrar') { if (!armed(el)) return; supOp({op: 'borrar'}, 'Supervisión borrada', el); }
+  else if (a === 'hgame') { histGame = el.dataset.k; renderPane(); }
+  else if (a === 'hborrar') {
+    if (!armed(el)) return;
+    if (mode === 'demo') { DEMO_HIST = DEMO_HIST.filter(p => p.clave !== el.dataset.k); histData = DEMO_HIST; toast('Demostración: historial borrado'); renderPane(); return; }
+    post('api/supervision', {op: 'borrar_historial', clave: el.dataset.k}, 'Historial borrado', el).then(okk => { if (okk) { histData = null; loadSup(); } });
+  }
 }
 async function showSummary(id) {
   await loadSup();
   const p = supData && (supData.partidas || []).find(x => x.id === id);
   if (!p) return;
-  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p, false, 'cX_')}<div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button><button class="sbtn pri" data-sh="close">Listo</button></div>`);
+  if (!profData) await loadProfiles();
+  const noProf = p.clave && profData && !profData.perfiles[p.clave];
+  openSheet(`<h3>Resumen de la partida</h3>${sumCard(p, false, 'cX_')}
+    ${noProf ? '<p class="note" style="margin:8px 0 0">Este juego no tiene perfil. Puedo recomendarte uno según tu PC y esta partida.</p>' : ''}
+    <div class="sheetBtns"><button class="sbtn" data-sh="sup">Ver en Supervisión</button>${noProf ? `<button class="sbtn" data-sh="profrec" data-clave="${esc(p.clave)}" data-label="${esc(p.juego || '')}">✨ Perfil recomendado</button>` : ''}<button class="sbtn pri" data-sh="close">Listo</button></div>`);
   drawSum(p, 'cX_');
 }
 
@@ -947,6 +1005,8 @@ async function openProfile(clave, label) {
   const sel = (id, list, val) => `<select class="inp" id="${id}"><option value="">No cambiar</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === val ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
   openSheet(`<h3>Perfil: ${esc(label)}</h3>
     <p class="note" style="margin:0">Se aplica solo al abrir el juego. Al cerrarlo, tu PC regresa a como estaba.</p>
+    <button class="sbtn" data-sh="recomendar" data-clave="${esc(clave)}" style="margin-top:10px">✨ Recomendar según mi PC</button>
+    <div id="pfWhy"></div>
     <div class="field"><label for="pfFan">Ventiladores</label>${sel('pfFan', [{id: 'auto', name: 'Automático'}, {id: 'silencioso', name: 'Silencioso'}, {id: 'maximo', name: 'Máximo'}], p.ventiladores)}</div>
     <div class="field"><label for="pfPlan">Plan de energía de Windows</label>${sel('pfPlan', o.planes || [], p.plan)}</div>
     <div class="field"><label for="pfAudio">Salida de audio</label>${sel('pfAudio', o.salidas || [], p.audio)}</div>
@@ -954,6 +1014,21 @@ async function openProfile(clave, label) {
       <div class="fanCtl"><span class="swl"><button class="sw" id="pfGpuOn" aria-pressed="${p.gpu_power != null}" aria-label="Cambiar límite de la GPU"></button>Cambiar</span>
       <input type="range" id="pfGpu" min="${gp.min}" max="${gp.max}" value="${p.gpu_power || gp.default}"${p.gpu_power != null ? '' : ' disabled'} aria-label="Vatios"><span class="st" id="pfGpuTxt">${p.gpu_power || gp.default} W</span></div></div>` : ''}
     <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="prof" data-clave="${esc(clave)}">Guardar perfil</button></div>`);
+}
+const DEMO_REC = {perfil: {ventiladores: 'maximo', plan: 'p2', gpu_power: 68}, partidas: 3, razones: [
+  'Plan «Alto rendimiento»: evita que Windows baje la velocidad del CPU a media partida.',
+  'En tus partidas llegó a 84 °C: con los ventiladores al máximo se mantiene más fresco y no baja su velocidad por calor.',
+  'La GPU llegó a 84 °C: bajar su límite a 68 W (de 75 W) la enfría bastante perdiendo muy poco rendimiento.']};
+async function recommendProfile(clave, btn) {
+  let r = null;
+  if (mode === 'demo') r = DEMO_REC;
+  else { try { r = await getP('api/recomendar?clave=' + encodeURIComponent(clave)); } catch (e) {} }
+  if (!r) { toast('No pude preparar la recomendación', 'err'); return; }
+  const p = r.perfil || {}, setSel = (id, v) => { const el = $(id); if (el && v != null && [].some.call(el.options, o => o.value === String(v))) el.value = String(v); };
+  setSel('pfFan', p.ventiladores); setSel('pfPlan', p.plan);
+  if (p.gpu_power != null && $('pfGpu')) { $('pfGpuOn').setAttribute('aria-pressed', 'true'); $('pfGpu').disabled = false; $('pfGpu').value = p.gpu_power; $('pfGpuTxt').textContent = p.gpu_power + ' W'; }
+  $('pfWhy').innerHTML = `<div class="notes" style="margin-top:10px">${(r.razones || []).map(x => '• ' + esc(x)).join('\n')}</div><p class="note" style="margin:6px 0 0">Ya lo llené abajo: revísalo y toca Guardar perfil.</p>`;
+  btn && flash(btn, 'ok');
 }
 async function saveProfile(clave, btn) {
   const on = $('pfGpuOn') && $('pfGpuOn').getAttribute('aria-pressed') === 'true';
@@ -1047,6 +1122,8 @@ $('sheet').addEventListener('click', e => {
   if (a === 'close') { closeSheet(); return; }
   if (a === 'sup') { closeSheet(); tab = 'sup'; renderTabs(); renderPane(); loadSup(); return; }
   if (a === 'prof') { saveProfile(b.dataset.clave, b); return; }
+  if (a === 'recomendar') { recommendProfile(b.dataset.clave, b); return; }
+  if (a === 'profrec') { const c = b.dataset.clave; openProfile(c, b.dataset.label).then(() => recommendProfile(c)); return; }
   if (a === 'pin') { closeSheet(); changePin(b); return; }
   if (a === 'gnew' || a === 'gren') {
     const t = $('edName').value.trim();
@@ -1185,6 +1262,15 @@ $('updBtn').addEventListener('click', async () => {
   openSheet(`<h3>GameDeck ${esc((upd && upd.ultima) || '')}</h3>${updHtml()}<div class="sheetBtns"><button class="sbtn" data-sh="close">Ahora no</button></div>`);
 });
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-upd]'); if (b) updClick(b); });
+let DEMO_HIST = (() => {
+  const now = Math.floor(Date.now() / 1000), d = 86400, out = [];
+  const add = (clave, juego, ago, mins, fps, b1, tir, cpu, gpu, perfil, dfps, db1) => out.push({id: clave + ago, clave, juego, inicio: now - ago, fin: now - ago + mins * 60, segundos: mins * 60, fps, bajo1: b1, bajo01: Math.round(b1 * .7), cpu_max: cpu, gpu_max: gpu, vram_max: 78, tirones: tir, alertas: 0, perfil, dif_fps: dfps, dif_bajo1: db1});
+  add('steam:581320', 'Insurgency: Sandstorm', 2 * 3600, 74, 92.4, 61.2, 3, 74, 71, 'ventiladores al máximo · Alto rendimiento', 6.1, 9.8);
+  add('steam:581320', 'Insurgency: Sandstorm', d + 5000, 58, 86.3, 51.4, 11, 82, 76, null, -1.2, -3.5);
+  add('steam:581320', 'Insurgency: Sandstorm', 3 * d, 95, 87.5, 54.9, 8, 81, 75, null);
+  add('steam:1174180', 'Red Dead Redemption 2', 2 * d, 121, 48.7, 36.2, 14, 79, 77, null);
+  return out;
+})();
 const DEMO_UPD = {actual: '1.0.3', ultima: '1.0.4', estado: 'disponible', metodo: 'parche', tamano: 2300000, auto: true,
   notas: '• Nueva gráfica de temperaturas por núcleo\n• Corrige el aviso de tirones en juegos a más de 240 FPS\n• Mejoras en el editor de botones'};
 

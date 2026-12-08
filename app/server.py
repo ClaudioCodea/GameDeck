@@ -686,6 +686,18 @@ class Handler(BaseHTTPRequestHandler):
             if not ipaddress.ip_address(self.client_address[0]).is_loopback:
                 return self.send(403, {"error": "esta página solo se abre en la PC"})
             self.send(200, welcome_page(), "text/html; charset=utf-8")
+        elif path == "/manifest.webmanifest":
+            self.send(200, json.dumps({
+                "name": "GameDeck", "short_name": "GameDeck", "lang": "es",
+                "description": "El panel de tu PC gamer: FPS, temperaturas y controles.",
+                "start_url": "/", "scope": "/", "display": "standalone", "orientation": "any",
+                "background_color": "#07090c", "theme_color": "#07090c",
+                "icons": [{"src": "icon.png", "sizes": "180x180", "type": "image/png"},
+                          {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}).encode(),
+                "application/manifest+json")
+        elif path == "/icon-512.png":
+            with open(rutas.res("web", "icon-512.png"), "rb") as f:
+                self.send(200, f.read(), "image/png")
         elif path == "/icon.png":
             with open(rutas.res("web", "icon.png"), "rb") as f:
                 self.send(200, f.read(), "image/png")
