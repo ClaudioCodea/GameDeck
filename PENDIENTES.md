@@ -75,6 +75,17 @@ Qué hacer:
 - [x] Ajustes → Seguridad: cambiar PIN desde el panel y ver avisos de intentos fallidos
 - [ ] Probar todo lo anterior en la PC antes de publicar la v1.0.6
 
+## PRUEBAS PENDIENTES EN LA PC ANTES DE PUBLICAR LA v1.0.6
+- [ ] Seguridad: el panel funciona normal, cambiar el PIN desde Ajustes, aviso al poner un PIN equivocado
+- [ ] Historial: jugar una partida de más de 1 minuto, ver que quede guardada y pedir el perfil recomendado
+- [ ] Tablero: red, ping, disco y watts con datos reales; discos en Componentes; ocultar tarjetas; tema claro
+- [ ] Multimedia: que muestre lo que suena (Spotify / navegador) y que los botones lo controlen
+- [ ] Botón de varios pasos (por ejemplo: abrir Discord, esperar, silenciar micrófono)
+- [ ] Mis PCs: que guarde la PC en la página Conectar
+- [ ] Actualización automática de 1.0.5 a 1.0.6 con parche
+- [ ] Con algo extra: Tailscale (fuera de casa), instalador con PawnIO en una PC sin él
+- [ ] Del usuario: pruebas de Discord; ajustar tirones jugando una partida real
+
 ## HECHO PARA LA v1.0.6 (7 dic 2026, falta probar en la PC)
 - [x] Historial de partidas (solo resúmenes) con comparación contra la partida anterior
 - [x] Perfil recomendado según el hardware y las partidas anteriores
