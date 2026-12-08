@@ -196,3 +196,15 @@ def uninstall():
     subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={TASK}"],
                    capture_output=True, creationflags=NO_WINDOW)
     print("[Desinstalar] Listo: sin inicio automático ni regla del firewall.")
+
+
+def pawnio_installed():
+    """PawnIO: el controlador que LibreHardwareMonitor necesita para leer el CPU y la tarjeta madre."""
+    try:
+        import winreg
+        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\PawnIO"))
+        return True
+    except OSError:
+        return False
+    except Exception:
+        return None

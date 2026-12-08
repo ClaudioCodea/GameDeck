@@ -9,7 +9,11 @@ URL = "http://127.0.0.1:8085/data.json"
 _cache = {"t": 0.0, "tree": None}
 _lock = threading.Lock()
 _NUM = re.compile(r"-?\d+(?:[.,]\d+)?")
-CPU_TEMP_NAMES = ("CPU Package", "Core Max", "Core Average", "CPU Core", "Core (Tctl/Tdie)", "CPU (Tctl/Tdie)")
+# Intel: "CPU Package". AMD Ryzen: "Core (Tctl/Tdie)" (o Tdie/Tctl por separado, o por CCD).
+CPU_TEMP_NAMES = ("CPU Package", "Core (Tdie)", "Core (Tctl/Tdie)", "CPU (Tctl/Tdie)", "Core (Tctl)",
+                  "CCDs Max (Tdie)", "CCD1 (Tdie)", "Core Max", "Core Average", "CPU Core", "CPU Cores")
+_CORE_CLOCK = re.compile(r"^(CPU )?Core #\d+")
+MIN_VRAM_GB = 1.0     # menos que esto es memoria reservada de una gráfica integrada, no VRAM real
 
 
 def num(v):
@@ -56,7 +60,12 @@ def cpu_temp(t):
     for name in CPU_TEMP_NAMES:
         if found.get(name) is not None:
             return found[name]
-    return None
+    # Último recurso: la mayor temperatura del CPU que no sea "distancia al límite" (Intel)
+    vals = [num(n.get("Value")) for path, n in sensors(t)
+            if "/temperature/" in n["SensorId"] and "cpu" in n["SensorId"].split("/")[1]
+            and "distance" not in str(n.get("Text", "")).lower()]
+    vals = [v for v in vals if v is not None and 5 < v < 125]
+    return max(vals) if vals else None
 
 
 def gpu(t):
@@ -77,13 +86,25 @@ def gpu(t):
             g["used"] = val
         elif txt in ("GPU Memory Total", "D3D Dedicated Memory Total") and "total" not in g:
             g["total"] = val
-    for kind in ("/gpu-nvidia", "/gpu-amd", "/gpu-intel"):
-        for prefix, g in sorted(gpus.items()):
-            if prefix.startswith(kind):
-                mb = lambda v: round(v / 1024, 2) if v is not None else None
-                return {"name": g["name"], "usage": g.get("usage"), "temp": g.get("temp"),
-                        "vram_used": mb(g.get("used")), "vram_total": mb(g.get("total"))}
-    return None
+    if not gpus:
+        return None
+
+    def rank(item):
+        prefix, g = item
+        dedicated = (g.get("total") or 0) / 1024 >= MIN_VRAM_GB and "integrated" not in prefix
+        vendor = next((i for i, k in enumerate(("/gpu-nvidia", "/gpu-amd", "/gpu-intel")) if prefix.startswith(k)), 9)
+        # primero la tarjeta dedicada (la que mueve los juegos), luego la marca, luego la de más VRAM
+        return (not dedicated, vendor, -(g.get("total") or 0), prefix)
+
+    prefix, g = sorted(gpus.items(), key=rank)[0]
+    total = (g.get("total") or 0) / 1024
+    if total < MIN_VRAM_GB:     # integrada: usa la RAM del sistema, no tiene VRAM propia que vigilar
+        used = total = None
+    else:
+        used = round(g["used"] / 1024, 2) if g.get("used") is not None else None
+        total = round(total, 2)
+    return {"name": g["name"], "usage": g.get("usage"), "temp": g.get("temp"),
+            "vram_used": used, "vram_total": total, "id": prefix}
 
 
 def cpu_clock(t):
@@ -91,8 +112,15 @@ def cpu_clock(t):
     vals = []
     for path, n in sensors(t):
         sid = n["SensorId"]
-        if "/clock/" in sid and ("cpu" in sid.split("/")[1]) and str(n.get("Text", "")).startswith("CPU Core"):
+        # Intel: "CPU Core #1"; AMD: "Core #1"
+        if "/clock/" in sid and ("cpu" in sid.split("/")[1]) and _CORE_CLOCK.match(str(n.get("Text", ""))):
             v = num(n.get("Value"))
             if v:
                 vals.append(v)
     return sum(vals) / len(vals) if vals else None
+
+
+def gpu_temp(t):
+    """Temperatura de la GPU principal según LHM (cualquier marca)."""
+    g = gpu(t)
+    return g.get("temp") if g else None

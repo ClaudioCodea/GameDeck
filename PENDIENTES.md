@@ -16,6 +16,9 @@ Qué hacer:
 - [ ] El PIN y el código de conexión deben seguir protegiendo el acceso.
 
 ## 2. COMPATIBILIDAD CON MÁS HARDWARE  (prioridad alta)
+- [x] Revisión de código para AMD, Intel y laptops (7 dic 2026): nombres de sensores Ryzen, protección de
+      ventiladores en Ryzen, ventilador de Radeon, gráficas integradas, elegir la dedicada, aviso sin ventiladores.
+- [x] El instalador ofrece PawnIO (sin él no hay temperatura del CPU ni ventiladores en PCs nuevas).
 Quién lo tiene: AIDA64 y HWiNFO leen muchísimos más sensores.
 Qué hacer:
 - [ ] Probar en PCs con gráfica AMD y con gráfica integrada Intel.

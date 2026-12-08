@@ -43,6 +43,7 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [Tasks]
 Name: "inicio"; Description: "Abrir GameDeck al iniciar Windows (recomendado)"
 Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
+Name: "pawnio"; Description: "Instalar PawnIO (controlador gratuito de código abierto, necesario para la temperatura del CPU y los ventiladores)"; Check: not PawnIOInstalado
 Name: "gamebar"; Description: "Instalar Xbox Game Bar desde Microsoft Store (necesaria para los botones de grabar)"; Check: not GameBarInstalada
 
 [Files]
@@ -57,6 +58,7 @@ Name: "{group}\Desinstalar GameDeck"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\GameDeck"; Filename: "{app}\{#MyAppExe}"; Tasks: escritorio
 
 [Run]
+Filename: "{cmd}"; Parameters: "/c winget install --id namazso.PawnIO --exact --source winget --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "Instalando PawnIO (sensores del CPU y ventiladores)..."; Flags: runhidden waituntilterminated; Tasks: pawnio
 Filename: "{cmd}"; Parameters: "/c winget install --id 9NZKPSTSNW4P --source msstore --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "Instalando Xbox Game Bar desde Microsoft Store..."; Flags: runhidden waituntilterminated runasoriginaluser; Tasks: gamebar
 Filename: "{app}\{#MyAppExe}"; Parameters: "--bienvenida"; Description: "Abrir GameDeck y conectar mi iPad"; Flags: postinstall nowait shellexec runascurrentuser skipifsilent
 ; Actualización silenciosa desde el panel: volver a abrir GameDeck al terminar
@@ -74,6 +76,12 @@ function GameBarInstalada: Boolean;
 begin
   { Las teclas de grabar las atiende Game Bar por el protocolo ms-gamebar }
   Result := RegKeyExists(HKEY_CLASSES_ROOT, 'ms-gamebar');
+end;
+
+function PawnIOInstalado: Boolean;
+begin
+  { LibreHardwareMonitor 0.9.5+ usa el controlador PawnIO para leer el CPU y la tarjeta madre }
+  Result := RegKeyExists(HKEY_LOCAL_MACHINE, 'SYSTEM\CurrentControlSet\Services\PawnIO');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

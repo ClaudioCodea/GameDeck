@@ -73,15 +73,32 @@ def _scan():
         sid = n.get("SensorId")
         if sid:
             sensors[sid] = {"text": n.get("Text", ""), "value": _num(n.get("Value"))}
-            if n.get("Text") in ("CPU Package", "Core Max") and "°C" in str(n.get("Value")):
-                temps.setdefault("cpu", _num(n.get("Value")))
-            if n.get("Text") == "GPU Core" and "°C" in str(n.get("Value")):
-                temps.setdefault("gpu", _num(n.get("Value")))
         for c in n.get("Children", []):
             walk(c)
 
     walk(tree)
+    # Mismos nombres que el panel: Intel ("CPU Package") y AMD Ryzen ("Core (Tctl/Tdie)"), cualquier GPU.
+    # Si esto fallara, la protección por calor no funcionaría.
+    if lhm.cpu_temp(tree) is not None:
+        temps["cpu"] = lhm.cpu_temp(tree)
+    g = _nvml_temp()
+    if g is None:
+        g = lhm.gpu_temp(tree)
+    if g is not None:
+        temps["gpu"] = g
     return sensors, temps
+
+
+def _is_nvidia(cid):
+    return cid.startswith("/gpu-nvidia")
+
+
+def _nvml_temp():
+    try:
+        import pynvml
+        return pynvml.nvmlDeviceGetTemperature(pynvml.nvmlDeviceGetHandleByIndex(0), pynvml.NVML_TEMPERATURE_GPU)
+    except Exception:
+        return None
 
 
 def fans():
@@ -100,7 +117,7 @@ def fans():
         idx = cid.rsplit("/", 1)[-1]
         default = "Ventilador de la GPU" if gpu else f"Ventilador {int(idx) + 1 if idx.isdigit() else idx}"
         pct = s["value"]
-        if gpu:
+        if gpu and _is_nvidia(cid):
             try:
                 import pynvml
                 pct = pynvml.nvmlDeviceGetFanSpeed(pynvml.nvmlDeviceGetHandleByIndex(0))
@@ -126,13 +143,18 @@ def _gpu_fan(value):
             pynvml.nvmlDeviceSetFanSpeed_v2(h, i, int(value))
 
 
-def _check_gpu_fan(target):
+def _check_gpu_fan(target, cid=None):
     """Si la tarjeta ignora la orden, se marca como 'solo lectura' y vuelve a automático."""
     time.sleep(6)
     try:
-        import pynvml
+        if cid and not _is_nvidia(cid):     # AMD / Intel: lo que reporta LibreHardwareMonitor
+            real = _scan()[0].get(cid, {}).get("value")
+            if real is None:
+                return
+        else:
+            import pynvml
 
-        real = pynvml.nvmlDeviceGetFanSpeed(pynvml.nvmlDeviceGetHandleByIndex(0))
+            real = pynvml.nvmlDeviceGetFanSpeed(pynvml.nvmlDeviceGetHandleByIndex(0))
     except Exception:
         return
     if abs(real - target) > 15:
@@ -145,16 +167,17 @@ def _check_gpu_fan(target):
 
 
 def _apply(cid, value):
-    if "/gpu" in cid:
+    if _is_nvidia(cid):
         try:
             _gpu_fan(value)
             if value is not None:
-                threading.Thread(target=_check_gpu_fan, args=(value,), daemon=True).start()
+                threading.Thread(target=_check_gpu_fan, args=(value, cid), daemon=True).start()
             return
         except Exception as e:
-            _gpu_err["msg"] = f"NVML: {type(e).__name__}: {e}"
             print(f"[Componentes] NVML ventilador GPU: {e}; uso LibreHardwareMonitor")
     _lhm_set(cid, value)
+    if "/gpu" in cid and value is not None:     # AMD / Intel (o NVIDIA sin NVML): comprobar que obedeció
+        threading.Thread(target=_check_gpu_fan, args=(value, cid), daemon=True).start()
 
 
 def set_fan(cid, value):
@@ -222,7 +245,7 @@ def _watchdog():
 
 def fans_auto_now():
     """Todos los ventiladores a automático, una sola vez (lo usa el desinstalador)."""
-    for cid in [c for c in _scan()[0] if "/control/" in c and "/gpu" not in c]:
+    for cid in [c for c in _scan()[0] if "/control/" in c and not _is_nvidia(c)]:
         _lhm_set(cid, None)
     try:
         _gpu_fan(None)
@@ -234,7 +257,7 @@ def _startup_reset():
     """Al arrancar, regresar todo a automático (por si una copia anterior dejó algo fijo)."""
     for _ in range(20):
         try:
-            for cid in [c for c in _scan()[0] if "/control/" in c and "/gpu" not in c]:
+            for cid in [c for c in _scan()[0] if "/control/" in c and not _is_nvidia(c)]:
                 _lhm_set(cid, None)
             return
         except Exception:
@@ -315,8 +338,13 @@ def snapshot():
     except Exception:
         pl = []
     prot = _protect["msg"] if time.time() - _protect["t"] < 600 else ""
+    try:
+        import arranque
+        pawnio = arranque.pawnio_installed()
+    except Exception:
+        pawnio = None
     return {"fans": fl, "temps": temps, "plans": pl, "gpu_power": gpu_power(),
-            "protect": prot, "error": err, "gpu_fan_error": _gpu_err["msg"], "min": MIN_PCT, "limits": {"cpu": CPU_LIMIT, "gpu": GPU_LIMIT}}
+            "protect": prot, "error": err, "gpu_fan_error": _gpu_err["msg"], "pawnio": pawnio, "min": MIN_PCT, "limits": {"cpu": CPU_LIMIT, "gpu": GPU_LIMIT}}
 
 
 def do(data):

@@ -526,7 +526,9 @@ function hwHtml() {
     <button class="sbtn${allQuiet ? ' on' : ''}" data-hw="preset" data-name="silencioso">Silencioso</button>
     <button class="sbtn${allMax ? ' on' : ''}" data-hw="preset" data-name="maximo">Máximo</button></div></div>
   <div><h2>Ventiladores · CPU ${ok(t.cpu) ? Math.round(t.cpu) + ' °C' : '--'} · GPU ${ok(t.gpu) ? Math.round(t.gpu) + ' °C' : '--'}</h2>
-    <div class="fans">${h.fans.map(f => fanCard(f, h.min)).join('') || '<p class="k">No encontré ventiladores controlables.</p>'}</div>
+    <div class="fans">${h.fans.map(f => fanCard(f, h.min)).join('') || (h.pawnio === false
+      ? '<p class="k">Para ver y mover los ventiladores del CPU y la tarjeta madre falta instalar <b>PawnIO</b> en la PC (pawnio.eu). Después reinicia la PC.</p>'
+      : '<p class="k">Tu equipo no deja controlar sus ventiladores desde GameDeck (es normal en laptops y en algunas tarjetas madre). Se manejan solos.</p>')}</div>
     <p class="note">Por seguridad: mínimo ${h.min}% en manual. Si el CPU llega a ${h.limits.cpu} °C o la GPU a ${h.limits.gpu} °C, todo regresa a automático; también al cerrar el servidor.</p></div>
   ${gp ? `<div><h2>Límite de energía de la GPU</h2><div class="fanCtl"><input type="range" id="gpR" min="${Math.round(gp.min)}" max="${Math.round(gp.max)}" value="${Math.round(gp.limit)}" aria-label="Límite de energía GPU"><span class="st" id="gpTxt">${Math.round(gp.limit)} W</span>
     <button class="sbtn sm" data-hw="gpu-default" data-w="${Math.round(gp.default)}">Original</button></div>

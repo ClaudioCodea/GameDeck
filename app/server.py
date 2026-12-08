@@ -290,8 +290,15 @@ def welcome_page():
     checks.append(_check("ok" if admin else "bad", "Permisos de administrador",
                          "Listo." if admin else "Sin permisos no hay FPS ni sensores. Cierra GameDeck y ábrelo con clic derecho → Ejecutar como administrador."))
     temp = (STATE.get("cpu") or {}).get("temp")
-    checks.append(_check("ok" if temp is not None else "warn", "Sensores de temperatura (LibreHardwareMonitor)",
-                         f"Leyendo la CPU a {temp:.0f} °C." if temp is not None else "Todavía no hay lecturas. Si sigue así en un minuto, revisa que LibreHardwareMonitor esté abierto."))
+    pawnio = arranque.pawnio_installed()
+    if temp is not None:
+        detail = f"Leyendo la CPU a {temp:.0f} °C."
+    elif pawnio is False:
+        detail = ('Falta <b>PawnIO</b>, el controlador para leer la temperatura del CPU y mover ventiladores. '
+                  'Instálalo desde <a href="https://pawnio.eu" target="_blank" rel="noopener">pawnio.eu</a> y reinicia la PC.')
+    else:
+        detail = "Todavía no hay lecturas. Si sigue así en un minuto, reinicia la PC (el controlador PawnIO a veces lo necesita)."
+    checks.append(_check("ok" if temp is not None else "warn", "Sensores de temperatura", detail))
     fps_ok = bool(glob.glob(rutas.app("PresentMon*.exe")))
     checks.append(_check("ok" if fps_ok and admin else "warn", "Medición de FPS (PresentMon)",
                          "Listo: abre un juego y verás sus FPS." if fps_ok and admin else "No se pueden medir FPS (falta PresentMon o permisos)."))
