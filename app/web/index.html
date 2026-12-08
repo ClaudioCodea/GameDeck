@@ -60,6 +60,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .legend{display:flex;gap:12px;color:var(--mute);font-size:13px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .memP{grid-area:mem}
+.card.media{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card.media>div:first-child{display:flex;flex-direction:column;min-width:0}.media b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mctl{display:flex;gap:8px}.mctl .sbtn{min-width:56px;display:inline-flex;align-items:center;justify-content:center}
+.mctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sysg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .sysg div{display:flex;flex-direction:column;gap:2px}.sysg b{font:600 20px/1.1 "Barlow Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (min-width:1500px){.sysg{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -437,6 +441,7 @@ $('tabs').addEventListener('click', e => {
   editing = false;
   renderTabs(); renderPane(); if (wantsDevices()) loadDevices(); if (tab === 'hw') loadHw(); if (tab === 'cfg') { loadCfg(); loadProfiles(); loadUpd(); }
   if (tab === 'sup') loadSup(); if ((curGroup() || {}).show === 'juego') loadLib();
+  if (isMedia(curGroup())) loadMedia();
 });
 const curGroup = () => tab[0] === 'g' ? groups[+tab.slice(1)] : null;
 const wantsDevices = () => tab === 'conn' || (curGroup() || {}).show === 'microfono';
@@ -507,6 +512,7 @@ function cfgHtml() {
     <div class="list">${profRows()}</div></div>
   <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
   <div><h2>Fuera de casa</h2>${remHtml()}</div>
+  <div><h2>OBS Studio</h2>${obsHtml()}</div>
   <div><h2>Tablero en este dispositivo</h2><div class="list">${CARD_TXT.map(c => `<div class="btrow"><span class="nm">${c[1]}</span><button class="sw" data-cfg="card" data-k="${c[0]}" aria-pressed="${cards[c[0]] !== false}" aria-label="Mostrar ${c[1]}"></button></div>`).join('')}</div>
     <p class="note">Elige qué tarjetas ver junto a los botones. Se guarda solo en este dispositivo.</p></div>
   <div><h2>Apariencia en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['dark', 'Oscuro'], ['light', 'Claro']].map(t => `<button class="sbtn${theme === t[0] ? ' on' : ''}" data-cfg="theme" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
@@ -539,7 +545,21 @@ function applyLayout() {
 }
 applyLayout();
 window.addEventListener('resize', applyLayout);
-let remData = null;
+let remData = null, obsData = null;
+function obsHtml() {
+  const o = obsData;
+  if (!o) return '<p class="k">Revisando…</p>';
+  const st = o.ok ? `Conectado${o.escena ? ' · escena «' + esc(o.escena) + '»' : ''}${o.grabando ? ' · grabando' : ''}${o.transmitiendo ? ' · transmitiendo' : ''}` : esc(o.error || 'OBS no responde.');
+  return `<div class="btrow"><span class="nm">${o.ok ? '🟢' : '⚪'} ${st}</span><button class="sbtn sm" data-cfg="obsTest">Probar</button></div>
+    <div class="field"><label for="obsPort">Puerto</label><input class="inp" id="obsPort" type="number" inputmode="numeric" value="${o.puerto || 4455}"></div>
+    <div class="field"><label for="obsPass">Contraseña del servidor WebSocket ${o.tiene_clave ? '(guardada; escribe otra para cambiarla)' : ''}</label><input class="inp" id="obsPass" type="password" autocomplete="off" placeholder="${o.tiene_clave ? '••••••' : 'Si OBS no pide contraseña, déjala vacía'}"></div>
+    <button class="sbtn" data-cfg="obsSave">Guardar</button>
+    <p class="note">En OBS: Herramientas → Ajustes del servidor WebSocket → Activar. Después crea botones de tipo «OBS» en Editar botones${o.escenas && o.escenas.length ? ': tus escenas son ' + o.escenas.map(esc).join(', ') : ''}.</p>`;
+}
+async function loadObs() {
+  if (mode === 'demo') { obsData = {ok: true, escena: 'Juego', escenas: ['Juego', 'Pausa', 'Charla'], grabando: false, transmitiendo: false, puerto: 4455, tiene_clave: true}; return; }
+  try { const j = await getP('api/obs'); if (j) obsData = j; } catch (e) {}
+}
 const CONNECT_URL = 'https://claudiocodea.github.io/GameDeck/conectar';
 $('pcBtn').addEventListener('click', async () => {
   if (mode === 'demo') { location.href = CONNECT_URL; return; }
@@ -570,11 +590,12 @@ function setTheme(t) {
   renderPane();
 }
 async function loadCfg() {
-  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; remData = {instalado: false}; if (tab === 'cfg') renderPane(); return; }
+  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; remData = {instalado: false}; loadObs(); if (tab === 'cfg') renderPane(); return; }
   try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
   if (pin) {
     try { const j = await getP('api/seguridad'); if (j) secData = j; } catch (e) {}
     try { const j = await getP('api/remoto'); if (j) remData = j; } catch (e) {}
+    await loadObs();
     if (tab === 'cfg' && !editing) renderPane();
   }
 }
@@ -725,6 +746,27 @@ async function gameOp(op, btn) {
   }
 }
 
+// ---------- Lo que suena (Spotify, navegador, reproductor de Windows)
+let media = null;
+const isMedia = g => g && (g.show === 'multimedia' || /multimedia|m[uú]sica/i.test(g.title || ''));
+function mediaCard() {
+  const m = media;
+  if (!m || m.disponible === false) return '';
+  const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.key}"/></svg>`;
+  const ctl = `<div class="mctl"><button class="sbtn" data-media="anterior" aria-label="Anterior">${ic('prev')}</button><button class="sbtn pri" data-media="pausa" aria-label="Reproducir o pausar">${ic('playpause')}</button><button class="sbtn" data-media="siguiente" aria-label="Siguiente">${ic('next')}</button></div>`;
+  if (!m.sonando) return `<div class="card media"><div><b>No suena nada</b><span class="k">Pon música en Spotify, el navegador o el reproductor de Windows.</span></div></div>`;
+  return `<div class="card media"><div><b>${esc(m.titulo || 'Sin título')}</b><span class="k">${esc([m.artista, m.app].filter(Boolean).join(' · '))}${m.pausa ? ' · en pausa' : ''}</span></div>${ctl}</div>`;
+}
+async function loadMedia() {
+  if (mode === 'demo') { if (!media) media = {disponible: true, sonando: true, pausa: false, titulo: 'Blinding Lights', artista: 'The Weeknd', app: 'Spotify'}; }
+  else { try { const j = await getP('api/media'); if (j) media = j; } catch (e) {} }
+  if (isMedia(curGroup())) renderPane();
+}
+async function mediaOp(op, btn) {
+  if (mode === 'demo') { if (op === 'pausa') media.pausa = !media.pausa; else toast('Demostración: ' + (op === 'siguiente' ? 'siguiente canción' : 'canción anterior')); renderPane(); return; }
+  if (await post('api/media', {op}, op === 'pausa' ? 'Reproducir / pausar' : op === 'siguiente' ? 'Siguiente' : 'Anterior', btn)) setTimeout(loadMedia, 400);
+}
+setInterval(() => { if (isMedia(curGroup()) && mode !== 'off' && !sliding) loadMedia(); }, 3000);
 function renderPane() {
   if (sliding) return;
   const g = curGroup();
@@ -736,6 +778,7 @@ function renderPane() {
   const cv = g.buttons.filter(b => b.cover), ks = g.buttons.filter(b => !b.cover);
   $('pane').innerHTML = (g.show === 'juego' && game ? `<div class="back"><span>Jugando <b>${esc(game.label)}</b></span><button class="sbtn" data-gop="volver">Volver al menú del juego</button></div>` : '') +
     (g.show === 'microfono' ? micChip() : '') +
+    (isMedia(g) ? mediaCard() : '') +
     (g.show === 'juego' && lib.recientes.length ? `<div><h2>Jugados recientemente</h2><div class="covers rec">${lib.recientes.map(id => g.buttons.find(b => b.id === id)).filter(Boolean).map(cvHtml).join('')}</div></div><h2 style="margin:0">Todos tus juegos</h2>` : '') +
     (cv.length ? `<div class="covers">${cv.map(cvHtml).join('')}</div>` : '') +
     (ks.length ? `<div class="keys">${ks.map(keyHtml).join('')}</div>` : '');
@@ -778,6 +821,8 @@ function armed(el) {
   return false;
 }
 $('pane').addEventListener('click', e => {
+  const mb = e.target.closest('[data-media]');
+  if (mb) { mediaOp(mb.dataset.media, mb); return; }
   const gk = e.target.closest('[data-gop]');
   if (gk) {
     const op = gk.dataset.gop;
@@ -811,6 +856,13 @@ $('pane').addEventListener('click', e => {
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
     else if (cb.dataset.cfg === 'theme') setTheme(cb.dataset.k);
+    else if (cb.dataset.cfg === 'obsTest') { obsData = null; renderPane(); loadObs().then(() => { renderPane(); toast(obsData && obsData.ok ? 'OBS conectado' : 'OBS no responde', obsData && obsData.ok ? 'ok' : 'err'); }); }
+    else if (cb.dataset.cfg === 'obsSave') {
+      const body = {op: 'obs_config', puerto: +$('obsPort').value || 4455};
+      if ($('obsPass').value) body.clave = $('obsPass').value;
+      if (mode === 'demo') { toast('Demostración: guardado'); return; }
+      post('api/config', body, 'OBS guardado', cb).then(okk => { if (okk) loadObs().then(renderPane); });
+    }
     else if (cb.dataset.cfg === 'card') { cards[cb.dataset.k] = cb.getAttribute('aria-pressed') !== 'true'; try { localStorage.setItem('gdcards', JSON.stringify(cards)); } catch (e) {} applyLayout(); renderPane(); }
     else if (cb.dataset.cfg === 'pin') openSheet(`<h3>¿Cambiar el PIN?</h3><p class="note">Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.</p><div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="pin">Cambiar</button></div>`);
     else { const v = cb.getAttribute('aria-pressed') !== 'true'; cfgOp({op: 'visible', clave: cb.dataset.clave, visible: v}, cb, v ? 'Juego visible' : 'Juego oculto'); }
@@ -838,6 +890,9 @@ $('pane').addEventListener('input', e => {
   if (e.target.classList.contains('fanR')) { sliding = true; e.target.nextElementSibling.textContent = e.target.value + '%'; return; }
   if (e.target.id === 'gpR') { sliding = true; $('gpTxt').textContent = e.target.value + ' W'; return; }
   if (e.target.id === 'micVol') { sliding = true; $('micVolTxt').textContent = e.target.value + ' %'; } });
+$('sheet').addEventListener('change', e => {
+  if (e.target.id === 'edObs') { const sc = $('edScene'); if (sc) { sc.style.display = e.target.value === 'escena:' ? '' : 'none'; if (e.target.value === 'escena:') sc.focus(); } }
+});
 $('pane').addEventListener('change', e => {
   if (e.target.classList.contains('fanR')) { sliding = false; hwOp({op: 'fan', id: e.target.dataset.id, value: +e.target.value}, null, 'Velocidad ' + e.target.value + '%'); return; }
   if (e.target.id === 'gpR') { sliding = false; hwOp({op: 'gpu_power', value: +e.target.value}, null, 'Límite ' + e.target.value + ' W'); return; }
@@ -1104,7 +1159,9 @@ async function saveProfile(clave, btn) {
 
 // ---------- Editor de botones
 let editing = false, edData = null, edGroup = 0, edForm = null;
-const KIND_TXT = {teclas: 'Atajo de teclado', abrir: 'Abrir programa, carpeta o enlace', sistema: 'Acción del sistema'};
+const KIND_TXT = {teclas: 'Atajo de teclado', abrir: 'Abrir programa, carpeta o enlace', sistema: 'Acción del sistema', obs: 'Acción en OBS Studio', pasos: 'Pasos, uno por línea'};
+const KIND_BTN = {teclas: 'Teclas', abrir: 'Abrir', sistema: 'Sistema', obs: 'OBS', pasos: 'Varios pasos'};
+const OBS_DEMO = {grabar: 'Grabar (iniciar/detener)', pausa: 'Pausar grabación', transmitir: 'Transmitir (iniciar/detener)', repeticion: 'Guardar repetición', camara: 'Cámara virtual', 'escena:': 'Cambiar a la escena…'};
 async function loadEditor() {
   if (mode === 'demo') edData = demoEditor();
   else { try { const j = await getP('api/editor'); if (j) edData = j; } catch (e) {} }
@@ -1131,16 +1188,25 @@ function editorHtml() {
 }
 function formHtml() {
   const f = edForm, sys = edData.sistema || {}, g = edData.grupos[edGroup] || {};
+  const ob = edData.obs || OBS_DEMO, isScene = f.tipo === 'obs' && /^escena:/.test(f.valor || '');
   const val = f.tipo === 'sistema'
     ? `<select class="inp" id="edVal">${Object.keys(sys).map(k => `<option value="${k}"${k === f.valor ? ' selected' : ''}>${esc(sys[k])}</option>`).join('')}</select>`
-    : `<input class="inp" id="edVal" value="${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\\\Juegos\\\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    : f.tipo === 'obs'
+    ? `<select class="inp" id="edObs" data-sh="obsSel">${Object.keys(ob).map(k => `<option value="${k}"${(isScene ? k === 'escena:' : k === f.valor) ? ' selected' : ''}>${esc(ob[k])}</option>`).join('')}</select>
+       <input class="inp" id="edScene" style="margin-top:8px;${isScene ? '' : 'display:none'}" value="${esc(isScene ? f.valor.slice(7).trim() : '')}" placeholder="Nombre exacto de la escena">`
+    : f.tipo === 'pasos'
+    ? `<textarea class="inp" id="edVal" rows="6" style="min-height:140px;padding:10px 12px;font:14px/1.5 ui-monospace,Consolas,monospace" placeholder="teclas: ctrl+shift+m&#10;esperar: 1&#10;obs: grabar" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(f.valor || '')}</textarea>`
+    : `<input class="inp" id="edVal" value=""${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\\\Juegos\\\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
   const help = f.tipo === 'teclas' ? 'Une las teclas con +. Puedes usar ctrl, shift, alt, win, f1 a f24, letras, números, esc, tab, enter, espacio, flechas (arriba, abajo, izquierda, derecha) y teclas multimedia.'
-    : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).' : 'Suspender y Apagar siempre piden tocar dos veces.';
+    : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).'
+    : f.tipo === 'obs' ? 'OBS tiene que estar abierto con su servidor WebSocket activado (en OBS: Herramientas → Ajustes del servidor WebSocket). La contraseña va en Ajustes → OBS.'
+    : f.tipo === 'pasos' ? 'Hasta 10 pasos, se hacen en orden. Cada línea empieza con teclas:, abrir:, sistema:, obs: o esperar: (segundos). Ejemplo: abrir Discord, esperar 3 segundos y silenciar el micrófono.'
+    : 'Suspender y Apagar siempre piden tocar dos veces.';
   return `<h3>${f.idx == null ? 'Nuevo botón' : 'Editar botón'}</h3>
     <div class="field"><label for="edTxt">Nombre</label><input class="inp" id="edTxt" maxlength="40" value="${esc(f.texto || '')}"></div>
-    <div class="field"><label>Qué hace</label><div class="seg">${['teclas', 'abrir', 'sistema'].map(k => `<button class="sbtn${f.tipo === k ? ' on' : ''}" data-sh="tipo" data-k="${k}">${{teclas: 'Teclas', abrir: 'Abrir', sistema: 'Sistema'}[k]}</button>`).join('')}</div></div>
+    <div class="field"><label>Qué hace</label><div class="seg">${Object.keys(KIND_BTN).map(k => `<button class="sbtn${f.tipo === k ? ' on' : ''}" data-sh="tipo" data-k="${k}">${KIND_BTN[k]}</button>`).join('')}</div></div>
     <div class="field"><label for="edVal">${KIND_TXT[f.tipo]}</label>${val}<p class="note" style="margin:0">${help}</p></div>
-    ${g.juegos ? `<div class="field"><label for="edCarp">Carpeta del juego (opcional)</label><input class="inp" id="edCarp" value="${esc(f.carpeta || '')}" placeholder="D:\\\\SteamLibrary\\\\steamapps\\\\common\\\\Juego" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
+    ${g.juegos ? `<div class="field"><label for="edCarp">Carpeta del juego (opcional)</label><input class="inp" id="edCarp" value="${esc(f.carpeta || '')}" placeholder="D:\\SteamLibrary\\steamapps\\common\\Juego" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` : ''}
     <div class="field"><label>Icono</label><div class="icons">${edData.iconos.map(n => `<button class="${n === f.icono ? 'on' : ''}" data-sh="icon" data-n="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ICONS.key}"/></svg></button>`).join('')}</div></div>
     <div class="btrow"><span class="nm">Pedir tocar dos veces (para evitar accidentes)</span><button class="sw" data-sh="conf" aria-pressed="${!!f.confirmar}" aria-label="Pedir confirmación"></button></div>
     <div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="save">Guardar</button></div>`;
@@ -1149,6 +1215,7 @@ function readForm() {
   if (!edForm) return;
   if ($('edTxt')) edForm.texto = $('edTxt').value;
   if ($('edVal')) edForm.valor = $('edVal').value;
+  if ($('edObs')) edForm.valor = $('edObs').value === 'escena:' ? 'escena: ' + ($('edScene').value || '').trim() : $('edObs').value;
   if ($('edCarp')) edForm.carpeta = $('edCarp').value;
 }
 function nameForm(title, value, action) {
@@ -1197,7 +1264,7 @@ $('sheet').addEventListener('click', e => {
     return;
   }
   readForm();
-  if (a === 'tipo') { edForm.tipo = b.dataset.k; edForm.valor = edForm.tipo === 'sistema' ? Object.keys(edData.sistema)[0] : ''; openSheet(formHtml()); }
+  if (a === 'tipo') { readForm(); edForm.tipo = b.dataset.k; edForm.valor = edForm.tipo === 'sistema' ? Object.keys(edData.sistema)[0] : edForm.tipo === 'obs' ? 'grabar' : ''; openSheet(formHtml()); }
   else if (a === 'icon') { edForm.icono = b.dataset.n; openSheet(formHtml()); }
   else if (a === 'conf') { edForm.confirmar = !edForm.confirmar; b.setAttribute('aria-pressed', edForm.confirmar); }
   else if (a === 'save') {

@@ -43,7 +43,13 @@ jobs:
           pyinstaller app/server.py --name "GameDeck" --onedir --console --uac-admin --noconfirm
           --icon assets/icon.ico --paths app
           --add-data "app/web;web" --add-data "app/default_botones.json;." --add-data "app/lhm.config;." --add-data "app/version.txt;."
-          --hidden-import pycaw.pycaw --hidden-import qrcode.image.svg --collect-submodules comtypes
+          --hidden-import pycaw.pycaw --hidden-import qrcode.image.svg --collect-submodules comtypes --collect-all winrt
+
+      - name: Autoprueba del ejecutable (que traiga todo lo necesario)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/GameDeck/GameDeck.exe" -ArgumentList "--autoprueba" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "La autoprueba falló (código $($p.ExitCode))" }
 
       - name: Agregar PresentMon, LibreHardwareMonitor y licencias
         shell: pwsh

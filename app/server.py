@@ -35,6 +35,8 @@ import psutil
 import rutas
 import codigo
 import remoto
+import obs
+import medios
 import lhm
 import biblioteca
 import arranque
@@ -357,6 +359,14 @@ def _check(state, title, detail):
             f'<span>{detail}</span></div></li>')
 
 
+def qrcode_ok():
+    try:
+        import qrcode.image.svg  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
 def welcome_page():
     ip = local_ip()
     url = f"http://{ip}:{PORT}/?pin={PIN}"
@@ -617,6 +627,24 @@ def get_cover(b):
 
 
 def run_action(b):
+    if "pasos" in b:
+        # Varios pasos seguidos (en segundo plano para no hacer esperar al panel)
+        def seq(steps):
+            for st in steps:
+                try:
+                    if "esperar" in st:
+                        time.sleep(float(st["esperar"]))
+                    else:
+                        run_action(st)
+                        time.sleep(0.15)
+                except Exception as e:
+                    print(f"[Pasos] {st}: {e}")
+                    return
+        threading.Thread(target=seq, args=(list(b["pasos"]),), daemon=True).start()
+        return
+    if "obs" in b:
+        obs.do(b["obs"])
+        return
     if "teclas" in b:
         juego.check_gamebar(b["teclas"])
         press(b["teclas"])
@@ -642,7 +670,7 @@ def run_action(b):
         else:
             raise ValueError(f"acción de sistema desconocida: {s}")
     else:
-        raise ValueError("el botón no tiene 'teclas', 'abrir' ni 'sistema'")
+        raise ValueError("el botón no tiene ninguna acción")
 
 
 WATCHER = juego.GameWatcher(buttons)
@@ -834,6 +862,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/remoto":
             if self._pin_header():
                 self.send(200, remote_info())
+        elif path == "/api/media":
+            if self._pin_header():
+                self.send(200, medios.now_playing())
+        elif path == "/api/obs":
+            if self._pin_header():
+                c = obs.config()
+                self.send(200, dict(obs.status(), puerto=c["puerto"], tiene_clave=bool(c["clave"])))
         elif path == "/api/historial":
             self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
@@ -864,7 +899,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?")[0]
         if path not in ("/api/action", "/api/conn", "/api/game", "/api/hw", "/api/restart", "/api/config",
-                        "/api/supervision", "/api/perfil", "/api/actualizacion"):
+                        "/api/supervision", "/api/perfil", "/api/actualizacion", "/api/media"):
             return self.send(404, {"error": "no encontrado"})
         # Solo JSON: así un formulario de otra página no puede mandar órdenes sin que el navegador lo frene.
         if "application/json" not in (self.headers.get("Content-Type") or "").lower():
@@ -885,6 +920,8 @@ class Handler(BaseHTTPRequestHandler):
                 op = data.get("op")
                 if op == "rescan":
                     configuracion.rescan()
+                elif op == "obs_config":
+                    obs.set_config(data.get("puerto"), data.get("clave"))
                 elif op == "pin_nuevo":
                     return self.send(200, {"ok": True, "pin": new_pin()})
                 elif op == "visible":
@@ -941,6 +978,12 @@ class Handler(BaseHTTPRequestHandler):
                 WATCHER.do(str(data.get("op")))
             except Exception as e:
                 print(f"[Juego] {data.get('op')}: {e}")
+                return self.send(500, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if path == "/api/media":
+            try:
+                medios.control(str(data.get("op")), press)
+            except Exception as e:
                 return self.send(500, {"error": str(e)})
             return self.send(200, {"ok": True})
         if path == "/api/conn":
@@ -1001,6 +1044,13 @@ def local_ip():
 
 
 if __name__ == "__main__":
+    if "--autoprueba" in sys.argv:
+        # La usa la compilación en GitHub: confirma que el .exe trae todo lo que necesita
+        ok = {"medios (lo que suena)": medios.AVAILABLE, "pycaw (audio)": bool(conexiones),
+              "qrcode": bool(qrcode_ok()), "obs": hasattr(obs, "do"), "remoto": hasattr(remoto, "info")}
+        for k, v in ok.items():
+            print(f"{'OK ' if v else 'FALTA'} {k}")
+        os._exit(0 if all(ok.values()) else 3)
     if "--desinstalar" in sys.argv:
         arranque.uninstall()
         sys.exit(0)
