@@ -495,6 +495,7 @@ function cfgHtml() {
   <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
     <div class="list">${profRows()}</div></div>
   <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
+  <div><h2>Fuera de casa</h2>${remHtml()}</div>
   <div><h2>Apariencia en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['dark', 'Oscuro'], ['light', 'Claro']].map(t => `<button class="sbtn${theme === t[0] ? ' on' : ''}" data-cfg="theme" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
     <p class="note">Automático sigue el modo claro u oscuro de tu iPad o celular.</p></div>
   <div><h2>Seguridad</h2>
@@ -502,6 +503,17 @@ function cfgHtml() {
     ${(secData && secData.avisos && secData.avisos.length) ? `<div class="list">${secData.avisos.slice().reverse().map(a => `<div class="btrow"><span class="nm">${esc(a.msg)}</span><span class="k">${new Date(a.t * 1000).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></div>`).join('')}</div>` : '<p class="k" style="margin:0 0 10px">Sin avisos de seguridad.</p>'}
     <button class="sbtn" data-cfg="pin">Cambiar PIN</button></div>
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
+}
+let remData = null;
+function remHtml() {
+  const r = remData;
+  if (!r) return '<p class="k">Revisando…</p>';
+  if (r.ip) return `<p class="note" style="margin:0 0 8px">Tailscale está activo en tu PC${r.nombre ? ' (' + esc(r.nombre) + ')' : ''}. Desde cualquier lugar, con Tailscale encendido en este dispositivo:</p>
+    <div class="notes">Dirección: ${esc(r.url || '')}\nCódigo: ${esc(r.codigo || '')}</div>
+    <p class="note">Escribe el código en la página Conectar o abre la dirección y agrégala a tu pantalla de inicio. No se abre ningún puerto de tu router.</p>`;
+  return `<p class="note" style="margin:0 0 8px">GameDeck nunca se abre a internet. Para usarlo lejos de casa:</p>
+    <div class="notes">1. Instala Tailscale (gratis) en tu PC y en este dispositivo.\n2. Entra con la misma cuenta en los dos.\n3. Vuelve aquí: aparecerán tu dirección y tu código para fuera de casa.</div>
+    <a class="sbtn" href="https://tailscale.com/download" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Descargar Tailscale</a>`;
 }
 let secData = null, theme = 'auto';
 try { theme = localStorage.getItem('gdtheme') || 'auto'; } catch (e) {}
@@ -514,9 +526,13 @@ function setTheme(t) {
   renderPane();
 }
 async function loadCfg() {
-  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; if (tab === 'cfg') renderPane(); return; }
+  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; remData = {instalado: false}; if (tab === 'cfg') renderPane(); return; }
   try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
-  if (pin) { try { const j = await getP('api/seguridad'); if (j) { secData = j; if (tab === 'cfg' && !editing) renderPane(); } } catch (e) {} }
+  if (pin) {
+    try { const j = await getP('api/seguridad'); if (j) secData = j; } catch (e) {}
+    try { const j = await getP('api/remoto'); if (j) remData = j; } catch (e) {}
+    if (tab === 'cfg' && !editing) renderPane();
+  }
 }
 async function changePin(btn) {
   if (mode === 'demo') { toast('Demostración: aquí se generaría un PIN nuevo'); return; }

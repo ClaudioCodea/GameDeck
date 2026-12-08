@@ -34,6 +34,7 @@ import psutil
 
 import rutas
 import codigo
+import remoto
 import lhm
 import biblioteca
 import arranque
@@ -262,6 +263,18 @@ def sampler(fps):
         time.sleep(max(0.0, 1 - (time.time() - t0)))
 
 
+# ------------------------------------------------------------ Fuera de casa (Tailscale)
+def remote_info():
+    r = dict(remoto.info())
+    if r.get("ip"):
+        r["url"] = f"http://{r['ip']}:{PORT}/?pin={PIN}"
+        try:
+            r["codigo"] = codigo.encode(r["ip"], PIN)
+        except ValueError:
+            r["codigo"] = None
+    return r
+
+
 # ------------------------------------------------------------ Bienvenida
 def _check(state, title, detail):
     return (f'<li class="{state}"><i class="dot"></i><div><b>{html.escape(title)}</b>'
@@ -323,10 +336,19 @@ def welcome_page():
     checks.append(_check("ok" if n else "warn", "Juegos encontrados",
                          f"{n} juegos de Steam, Xbox y Epic." if n else "No encontré juegos. Puedes buscar de nuevo en la pestaña Ajustes del panel."))
 
+    rm = remote_info()
+    if rm.get("ip"):
+        remote = (f'<p>Tailscale está activo en esta PC. Desde tu iPad, con Tailscale encendido, abre '
+                  f'<b>{html.escape(rm["url"])}</b> o escribe el código <b>{html.escape(rm.get("codigo") or "")}</b> en la página Conectar. '
+                  f'Funciona desde cualquier lugar, sin abrir puertos de tu router.</p>')
+    else:
+        remote = ('<p>GameDeck nunca se abre a internet. Para usarlo lejos de casa instala <b>Tailscale</b> (gratis) en esta PC '
+                  'y en tu iPad con la misma cuenta: crea una red privada cifrada solo entre tus dispositivos. '
+                  'Cuando esté activo, aquí verás tu dirección y código para usar fuera de casa.</p>')
     with open(rutas.res("web", "bienvenida.html"), encoding="utf-8") as f:
         page = f.read()
     for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": PIN, "{{CODE}}": code,
-                 "{{CHECKS}}": "".join(checks), "{{DATA}}": html.escape(rutas.DATA)}.items():
+                 "{{CHECKS}}": "".join(checks), "{{REMOTO}}": remote, "{{DATA}}": html.escape(rutas.DATA)}.items():
         page = page.replace(k, v)
     return page.encode("utf-8")
 
@@ -733,6 +755,9 @@ class Handler(BaseHTTPRequestHandler):
             if self._pin_header():
                 clave = urllib.parse.parse_qs(self.path.split("?", 1)[-1]).get("clave", [""])[0]
                 self.send(200, perfiles.recommend(clave, supervision.history()))
+        elif path == "/api/remoto":
+            if self._pin_header():
+                self.send(200, remote_info())
         elif path == "/api/historial":
             self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
