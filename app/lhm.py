@@ -124,3 +124,18 @@ def gpu_temp(t):
     """Temperatura de la GPU principal según LHM (cualquier marca)."""
     g = gpu(t)
     return g.get("temp") if g else None
+
+
+def power(t):
+    """Consumo en vatios: {"cpu": W, "gpu": W} según LHM (None si no se puede leer)."""
+    out = {"cpu": None, "gpu": None}
+    for path, n in sensors(t):
+        sid, txt = n["SensorId"], str(n.get("Text", ""))
+        if "/power/" not in sid:
+            continue
+        kind = sid.split("/")[1]
+        if "cpu" in kind and out["cpu"] is None and txt in ("CPU Package", "Package"):
+            out["cpu"] = num(n.get("Value"))
+        elif kind.startswith("gpu") and out["gpu"] is None and txt in ("GPU Package", "GPU Power", "GPU Core", "GPU Total"):
+            out["gpu"] = num(n.get("Value"))
+    return out

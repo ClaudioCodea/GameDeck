@@ -223,15 +223,84 @@ def game_key(g):
     return b.get("clave") or "boton:" + str(b.get("texto") or g.get("label") or "")
 
 
+# ------------------------------------------------------------ Red, disco y ping
+PING = {"ms": None}
+PING_HOSTS = (("1.1.1.1", 443), ("8.8.8.8", 443))
+
+
+def pinger():
+    """Latencia a internet: tiempo de abrir una conexión con Cloudflare/Google cada 5 s (no manda datos)."""
+    while True:
+        best = None
+        for host in PING_HOSTS:
+            try:
+                t0 = time.perf_counter()
+                with socket.create_connection(host, timeout=2):
+                    pass
+                best = round((time.perf_counter() - t0) * 1000)
+                break
+            except OSError:
+                continue
+        PING["ms"] = best
+        time.sleep(5)
+
+
+class Rates:
+    """Velocidad por segundo de red y disco a partir de los contadores del sistema."""
+
+    def __init__(self):
+        self.t, self.net, self.disk = time.time(), self._net(), self._disk()
+
+    @staticmethod
+    def _net():
+        try:
+            c = psutil.net_io_counters()
+            return c.bytes_recv, c.bytes_sent
+        except Exception:
+            return None
+
+    @staticmethod
+    def _disk():
+        try:
+            c = psutil.disk_io_counters()
+            return c.read_bytes, c.write_bytes
+        except Exception:
+            return None
+
+    def sample(self):
+        now, net, disk = time.time(), self._net(), self._disk()
+        dt = max(0.2, now - self.t)
+        rate = lambda a, b: [round(max(0, (b[i] - a[i])) / dt / 1e6, 2) for i in (0, 1)] if a and b else [None, None]
+        n, d = rate(self.net, net), rate(self.disk, disk)
+        self.t, self.net, self.disk = now, net, disk
+        return {"down": n[0], "up": n[1], "ping": PING["ms"]}, {"read": d[0], "write": d[1]}
+
+
+def gpu_power_now():
+    if GPU is None:
+        return None
+    try:
+        return round(pynvml.nvmlDeviceGetPowerUsage(GPU) / 1000)
+    except Exception:
+        return None
+
+
 def sampler(fps):
     name = cpu_name()
     psutil.cpu_percent(None)
     global STATE
     last_ft = 0.0
+    rates = Rates()
+    threading.Thread(target=pinger, daemon=True).start()
     while True:
         t0 = time.time()
         vm = psutil.virtual_memory()
         tree = lhm.tree()
+        net, disk = rates.sample()
+        pw = lhm.power(tree)
+        g_w = gpu_power_now()
+        if g_w is not None:
+            pw["gpu"] = g_w
         gpu = {"name": GPU_NAME, "usage": None, "temp": None,
                "vram_used": None, "vram_total": None}
         if GPU is None:
@@ -249,6 +318,8 @@ def sampler(fps):
             "cpu": {"name": name, "usage": psutil.cpu_percent(None), "temp": lhm.cpu_temp(tree)},
             "gpu": gpu,
             "ram": {"used": round(vm.used / 2**30, 2), "total": round(vm.total / 2**30, 2)},
+            "net": net, "disk": disk,
+            "power": {k: (round(v) if v is not None else None) for k, v in pw.items()},
             "fps": fps.snapshot(),
             "t": time.time(),
         }

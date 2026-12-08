@@ -36,6 +36,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .pill.live .dot{background:var(--gpu);box-shadow:0 0 8px var(--gpu)}
 .pill.demo .dot{background:var(--warn)}
 .pill.off .dot{background:var(--hot)}
+.pcBtn{cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
 .clock{margin-left:auto;font:600 22px/1 "Barlow Condensed",system-ui,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
 .mon{grid-area:mon;display:grid;grid-gap:12px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(190px,1fr) auto;grid-template-areas:"fps fps" "cpu gpu" "mem mem"}
 .p{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -59,6 +60,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 .legend{display:flex;gap:12px;color:var(--mute);font-size:13px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .memP{grid-area:mem}
+.sysg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.sysg div{display:flex;flex-direction:column;gap:2px}.sysg b{font:600 20px/1.1 "Barlow Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (min-width:1500px){.sysg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin-top:6px}
 .bar>div{height:100%;border-radius:5px;width:0;transition:width .6s ease}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -234,6 +238,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
   <header class="top">
     <h1>GameDeck · Demo</h1>
     <span class="pill" id="status"><span class="dot"></span><span id="statusTxt">Conectando…</span></span>
+    <button class="pill pcBtn" id="pcBtn" type="button">Mis PCs</button>
     <span class="clock" id="clock">--:--</span>
   </header>
 
@@ -275,13 +280,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     </section>
 
     <section class="p memP">
-      <div>
+      <div class="memRow">
         <div class="row"><b>RAM</b><span class="n mv" id="ramTxt">-- / --<span class="u">GB</span></span></div>
         <div class="bar"><div id="ramBar" style="background:var(--cpu)"></div></div>
       </div>
-      <div>
+      <div class="memRow">
         <div class="row"><b>VRAM</b><span class="n mv" id="vramTxt">-- / --<span class="u">GB</span></span></div>
         <div class="bar"><div id="vramBar" style="background:var(--gpu)"></div></div>
+      </div>
+      <div class="sysg">
+        <div><span class="k">Red ↓ / ↑</span><b id="netTxt">--</b></div>
+        <div><span class="k">Ping a internet</span><b id="pingTxt">--</b></div>
+        <div><span class="k">Disco lee / escribe</span><b id="diskTxt">--</b></div>
+        <div><span class="k">Consumo CPU / GPU</span><b id="pwTxt">--</b></div>
       </div>
     </section>
   </div>
@@ -495,6 +506,9 @@ function cfgHtml() {
   <div><h2>Perfiles por juego</h2><p class="note" style="margin:0 0 10px">Al abrir un juego se aplican sus ventiladores, plan de energía, salida de audio y límite de la GPU. Al cerrarlo, todo regresa como estaba.</p>
     <div class="list">${profRows()}</div></div>
   <div><h2>Actualizaciones</h2><div class="list">${updHtml()}</div></div>
+  <div><h2>Fuera de casa</h2>${remHtml()}</div>
+  <div><h2>Tablero en este dispositivo</h2><div class="list">${CARD_TXT.map(c => `<div class="btrow"><span class="nm">${c[1]}</span><button class="sw" data-cfg="card" data-k="${c[0]}" aria-pressed="${cards[c[0]] !== false}" aria-label="Mostrar ${c[1]}"></button></div>`).join('')}</div>
+    <p class="note">Elige qué tarjetas ver junto a los botones. Se guarda solo en este dispositivo.</p></div>
   <div><h2>Apariencia en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['dark', 'Oscuro'], ['light', 'Claro']].map(t => `<button class="sbtn${theme === t[0] ? ' on' : ''}" data-cfg="theme" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
     <p class="note">Automático sigue el modo claro u oscuro de tu iPad o celular.</p></div>
   <div><h2>Seguridad</h2>
@@ -502,6 +516,48 @@ function cfgHtml() {
     ${(secData && secData.avisos && secData.avisos.length) ? `<div class="list">${secData.avisos.slice().reverse().map(a => `<div class="btrow"><span class="nm">${esc(a.msg)}</span><span class="k">${new Date(a.t * 1000).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></div>`).join('')}</div>` : '<p class="k" style="margin:0 0 10px">Sin avisos de seguridad.</p>'}
     <button class="sbtn" data-cfg="pin">Cambiar PIN</button></div>
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
+}
+// Tablero personalizable: qué tarjetas se ven (por dispositivo)
+const CARD_TXT = [['fps', 'FPS y frametime'], ['cpu', 'CPU'], ['gpu', 'GPU'], ['mem', 'RAM y VRAM'], ['sys', 'Red, ping, disco y consumo']];
+let cards = {};
+try { cards = JSON.parse(localStorage.getItem('gdcards') || '{}') || {}; } catch (e) { cards = {}; }
+function applyLayout() {
+  const v = k => cards[k] !== false, one = window.matchMedia('(max-width:560px)').matches;
+  const show = (sel, on) => document.querySelectorAll(sel).forEach(el => { el.style.display = on ? '' : 'none'; });
+  show('.fpsP', v('fps')); show('.cpuP', v('cpu')); show('.gpuP', v('gpu'));
+  show('.memRow', v('mem')); show('.sysg', v('sys')); show('.memP', v('mem') || v('sys'));
+  const sysg = document.querySelector('.sysg'); if (sysg) sysg.style.borderTop = v('mem') ? '' : '0';
+  const A = [], R = [];
+  if (v('fps')) { A.push(one ? '"fps"' : '"fps fps"'); R.push('auto'); }
+  if (one) { if (v('cpu')) { A.push('"cpu"'); R.push('auto'); } if (v('gpu')) { A.push('"gpu"'); R.push('auto'); } }
+  else if (v('cpu') || v('gpu')) { A.push(v('cpu') && v('gpu') ? '"cpu gpu"' : v('cpu') ? '"cpu cpu"' : '"gpu gpu"'); R.push('minmax(190px,1fr)'); }
+  if (v('mem') || v('sys')) { A.push(one ? '"mem"' : '"mem mem"'); R.push('auto'); }
+  const mon = document.querySelector('.mon');
+  mon.style.display = A.length ? '' : 'none';
+  mon.style.gridTemplateAreas = A.join(' '); mon.style.gridTemplateRows = R.join(' ');
+  if (one) mon.style.gridTemplateColumns = 'minmax(0,1fr)'; else mon.style.gridTemplateColumns = '';
+}
+applyLayout();
+window.addEventListener('resize', applyLayout);
+let remData = null;
+const CONNECT_URL = 'https://claudiocodea.github.io/GameDeck/conectar';
+$('pcBtn').addEventListener('click', async () => {
+  if (mode === 'demo') { location.href = CONNECT_URL; return; }
+  let r = null;
+  try { r = await getP('api/remoto'); } catch (e) {}
+  if (!r) return;
+  const code = r.ip && location.hostname === r.ip ? r.codigo : r.codigo_local;
+  location.href = CONNECT_URL + (code ? '?agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
+});
+function remHtml() {
+  const r = remData;
+  if (!r) return '<p class="k">Revisando…</p>';
+  if (r.ip) return `<p class="note" style="margin:0 0 8px">Tailscale está activo en tu PC${r.nombre ? ' (' + esc(r.nombre) + ')' : ''}. Desde cualquier lugar, con Tailscale encendido en este dispositivo:</p>
+    <div class="notes">Dirección: ${esc(r.url || '')}\nCódigo: ${esc(r.codigo || '')}</div>
+    <p class="note">Escribe el código en la página Conectar o abre la dirección y agrégala a tu pantalla de inicio. No se abre ningún puerto de tu router.</p>`;
+  return `<p class="note" style="margin:0 0 8px">GameDeck nunca se abre a internet. Para usarlo lejos de casa:</p>
+    <div class="notes">1. Instala Tailscale (gratis) en tu PC y en este dispositivo.\n2. Entra con la misma cuenta en los dos.\n3. Vuelve aquí: aparecerán tu dirección y tu código para fuera de casa.</div>
+    <a class="sbtn" href="https://tailscale.com/download" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Descargar Tailscale</a>`;
 }
 let secData = null, theme = 'auto';
 try { theme = localStorage.getItem('gdtheme') || 'auto'; } catch (e) {}
@@ -514,9 +570,13 @@ function setTheme(t) {
   renderPane();
 }
 async function loadCfg() {
-  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; if (tab === 'cfg') renderPane(); return; }
+  if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; remData = {instalado: false}; if (tab === 'cfg') renderPane(); return; }
   try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
-  if (pin) { try { const j = await getP('api/seguridad'); if (j) { secData = j; if (tab === 'cfg' && !editing) renderPane(); } } catch (e) {} }
+  if (pin) {
+    try { const j = await getP('api/seguridad'); if (j) secData = j; } catch (e) {}
+    try { const j = await getP('api/remoto'); if (j) remData = j; } catch (e) {}
+    if (tab === 'cfg' && !editing) renderPane();
+  }
 }
 async function changePin(btn) {
   if (mode === 'demo') { toast('Demostración: aquí se generaría un PIN nuevo'); return; }
@@ -540,7 +600,8 @@ async function cfgOp(d, btn, label) {
 
 // ---------- Componentes (ventiladores, energía)
 let hw = null, renaming = null;
-const DEMO_HW = {fans: [
+const DEMO_DISKS = {unidades: [{unidad: 'C:', usado: 402, total: 476, pct: 84}, {unidad: 'D:', usado: 1720, total: 1863, pct: 92}], temperaturas: [{nombre: 'Samsung SSD 970 EVO', temp: 41}]};
+const DEMO_HW = {discos: DEMO_DISKS, fans: [
   {id: 'f1', name: 'Ventilador 1', gpu: false, rpm: 906, pct: 69, manual: null},
   {id: 'f2', name: 'Ventilador 2', gpu: false, rpm: 889, pct: 69, manual: null},
   {id: 'f6', name: 'Ventilador 6', gpu: false, rpm: 2119, pct: 100, manual: null},
@@ -580,6 +641,9 @@ function hwHtml() {
   ${gp ? `<div><h2>Límite de energía de la GPU</h2><div class="fanCtl"><input type="range" id="gpR" min="${Math.round(gp.min)}" max="${Math.round(gp.max)}" value="${Math.round(gp.limit)}" aria-label="Límite de energía GPU"><span class="st" id="gpTxt">${Math.round(gp.limit)} W</span>
     <button class="sbtn sm" data-hw="gpu-default" data-w="${Math.round(gp.default)}">Original</button></div>
     <p class="note">Consumo actual ${ok(gp.draw) ? Math.round(gp.draw) + ' W' : '--'} · original ${Math.round(gp.default)} W.</p></div>` : ''}
+  ${h.discos && h.discos.unidades && h.discos.unidades.length ? `<div><h2>Discos</h2><div class="list">${h.discos.unidades.map(d => `<div class="btrow" style="flex-wrap:wrap"><span class="nm">${esc(d.unidad)}</span><span class="k">${d.usado} de ${d.total} GB · ${d.pct} %</span><div class="bar" style="flex-basis:100%"><div style="width:${d.pct}%;background:${d.pct >= 90 ? 'var(--hot)' : 'var(--cpu)'}"></div></div></div>`).join('')}
+    ${(h.discos.temperaturas || []).map(t => `<div class="btrow"><span class="nm">${esc(t.nombre)}</span><span class="k" style="color:${t.temp >= 70 ? 'var(--hot)' : ''}">${Math.round(t.temp)} °C</span></div>`).join('')}</div>
+    ${h.discos.unidades.some(d => d.pct >= 90) ? '<p class="note">Un disco casi lleno puede causar tirones y fallas al actualizar juegos: deja al menos un 10 % libre.</p>' : ''}</div>` : ''}
   <div><h2>Plan de energía de Windows</h2><div class="list">${(h.plans || []).map(pl => `<button class="opt${pl.active ? ' on' : ''}" data-hw="plan" data-id="${esc(pl.id)}"><span class="radio"></span><span class="nm">${esc(pl.name)}</span>${pl.active ? '<span class="tag">En uso</span>' : ''}</button>`).join('') || '<p class="k">Sin planes.</p>'}</div></div>`;
 }
 async function loadHw() {
@@ -747,6 +811,7 @@ $('pane').addEventListener('click', e => {
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
     else if (cb.dataset.cfg === 'theme') setTheme(cb.dataset.k);
+    else if (cb.dataset.cfg === 'card') { cards[cb.dataset.k] = cb.getAttribute('aria-pressed') !== 'true'; try { localStorage.setItem('gdcards', JSON.stringify(cards)); } catch (e) {} applyLayout(); renderPane(); }
     else if (cb.dataset.cfg === 'pin') openSheet(`<h3>¿Cambiar el PIN?</h3><p class="note">Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.</p><div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="pin">Cambiar</button></div>`);
     else { const v = cb.getAttribute('aria-pressed') !== 'true'; cfgOp({op: 'visible', clave: cb.dataset.clave, visible: v}, cb, v ? 'Juego visible' : 'Juego oculto'); }
     return;
@@ -1313,8 +1378,8 @@ function drawAll() {
 
 const FPS_MSG = {
   no_presentmon: 'Falta PresentMon.exe en la carpeta.',
-  no_admin: 'Para ver FPS, abre iniciar.bat como administrador.',
-  error: 'PresentMon no arrancó. Revisa la ventana del servidor.',
+  no_admin: 'Para ver FPS, GameDeck necesita permisos de administrador.',
+  error: 'PresentMon no arrancó. Reinicia GameDeck.',
   idle: 'Esperando un juego…', starting: 'Iniciando lector de FPS…'
 };
 
@@ -1329,7 +1394,7 @@ function render(s) {
   $('cpuName').textContent = cpu.name || 'CPU';
   setNum('cpuT', fmt(cpu.temp)); $('cpuT').style.color = heat(cpu.temp);
   setNum('cpuU', fmt(cpu.usage));
-  $('cpuHint').textContent = ok(cpu.temp) ? '' : 'Abre LibreHardwareMonitor para ver la temperatura.';
+  $('cpuHint').textContent = ok(cpu.temp) ? '' : 'Sin temperatura del CPU: revisa la página de bienvenida en la PC (puede faltar PawnIO).';
   $('gpuName').textContent = gpu.name || 'GPU';
   setNum('gpuT', fmt(gpu.temp)); $('gpuT').style.color = heat(gpu.temp);
   setNum('gpuU', fmt(gpu.usage));
@@ -1337,6 +1402,13 @@ function render(s) {
   $('ramBar').style.width = ok(ram.used) && ram.total ? (ram.used / ram.total * 100) + '%' : '0';
   setNum('vramTxt', `${fmt(gpu.vram_used, 1)} / ${fmt(gpu.vram_total, 0)}`);
   $('vramBar').style.width = ok(gpu.vram_used) && gpu.vram_total ? (gpu.vram_used / gpu.vram_total * 100) + '%' : '0';
+  const rate = v => !ok(v) ? '--' : v >= 1 ? v.toFixed(1) + ' MB/s' : Math.round(v * 1000) + ' KB/s';
+  const net = s.net || {}, dk = s.disk || {}, pw = s.power || {};
+  $('netTxt').textContent = ok(net.down) ? rate(net.down) + ' / ' + rate(net.up) : '--';
+  $('pingTxt').textContent = ok(net.ping) ? net.ping + ' ms' : 'sin internet';
+  $('pingTxt').style.color = ok(net.ping) && net.ping > 120 ? 'var(--warn)' : '';
+  $('diskTxt').textContent = ok(dk.read) ? rate(dk.read) + ' / ' + rate(dk.write) : '--';
+  $('pwTxt').textContent = (ok(pw.cpu) ? pw.cpu + ' W' : '--') + ' / ' + (ok(pw.gpu) ? pw.gpu + ' W' : '--');
   push('cpuU', cpu.usage); push('cpuT', cpu.temp); push('gpuU', gpu.usage); push('gpuT', gpu.temp); push('fps', f.value);
   drawAll();
 }
@@ -1351,6 +1423,9 @@ function demo() {
   return {cpu: {name: 'Intel Core i9 (ejemplo)', usage: sim.cu, temp: sim.ct},
     gpu: {name: 'NVIDIA GeForce GTX 1650', usage: sim.gu, temp: sim.gt, vram_used: sim.vr, vram_total: 4},
     ram: {used: sim.ram, total: 32},
+    net: {down: +(Math.random() * 2.4).toFixed(2), up: +(Math.random() * .3).toFixed(2), ping: 18 + Math.round(Math.random() * 9)},
+    disk: {read: +(Math.random() * 40).toFixed(1), write: +(Math.random() * 6).toFixed(1)},
+    power: {cpu: Math.round(60 + sim.cu), gpu: Math.round(sim.gu * .72)},
     fps: {value: sim.fps, low1: sim.fps * .68, app: game ? game.label : 'Escritorio', status: 'ok'},
     ft: Array.from({length: 60}, (_, i) => 1000 / sim.fps * (0.9 + Math.random() * .2) * (Math.random() < .004 ? 3.5 : 1))};
 }

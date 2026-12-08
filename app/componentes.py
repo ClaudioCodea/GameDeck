@@ -326,6 +326,43 @@ def set_gpu_power(watts):
     pynvml.nvmlDeviceSetPowerManagementLimit(h, mw)
 
 
+# ------------------------------------------------------------------ discos
+def disks():
+    """Unidades locales con su espacio usado y, si LHM la da, la temperatura del disco."""
+    import psutil
+
+    out = []
+    try:
+        parts = psutil.disk_partitions(all=False)
+    except Exception:
+        parts = []
+    for p in parts:
+        if "cdrom" in p.opts or not p.fstype:
+            continue
+        try:
+            u = psutil.disk_usage(p.mountpoint)
+        except Exception:
+            continue
+        out.append({"unidad": p.mountpoint.rstrip("\\"), "usado": round(u.used / 2**30), "total": round(u.total / 2**30),
+                    "pct": round(u.percent)})
+    temps = []
+    try:
+        for path, n in lhm.sensors(lhm.tree()):
+            sid = n["SensorId"]
+            if "/temperature/" in sid and sid.split("/")[1] in ("nvme", "hdd", "ssd", "storage"):
+                v = lhm.num(n.get("Value"))
+                if v is not None:
+                    temps.append({"nombre": path[-3] if len(path) >= 3 else "Disco", "temp": v})
+    except Exception:
+        pass
+    seen, uniq = set(), []
+    for t in temps:                       # un valor por disco (el primero suele ser "Composite")
+        if t["nombre"] not in seen:
+            seen.add(t["nombre"])
+            uniq.append(t)
+    return {"unidades": out, "temperaturas": uniq}
+
+
 # ------------------------------------------------------------------ API
 def snapshot():
     try:
@@ -344,7 +381,7 @@ def snapshot():
     except Exception:
         pawnio = None
     return {"fans": fl, "temps": temps, "plans": pl, "gpu_power": gpu_power(),
-            "protect": prot, "error": err, "gpu_fan_error": _gpu_err["msg"], "pawnio": pawnio, "min": MIN_PCT, "limits": {"cpu": CPU_LIMIT, "gpu": GPU_LIMIT}}
+            "protect": prot, "error": err, "gpu_fan_error": _gpu_err["msg"], "pawnio": pawnio, "discos": disks(), "min": MIN_PCT, "limits": {"cpu": CPU_LIMIT, "gpu": GPU_LIMIT}}
 
 
 def do(data):
