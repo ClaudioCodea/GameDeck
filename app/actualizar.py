@@ -44,7 +44,9 @@ def _ver(v):
             out.append(int(part))
         except ValueError:
             out.append(0)
-    return tuple(out + [0] * (3 - len(out)))
+    # Una beta (1.0.6-beta.1) va antes que la versión final (1.0.6), para que después sí se actualice
+    final = 0 if "-" in str(v) else 1
+    return tuple((out + [0] * 3)[:3]) + (final,)
 
 
 def _get(url, timeout=20):
