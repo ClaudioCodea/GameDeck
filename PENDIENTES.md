@@ -97,7 +97,10 @@ Qué hacer:
 - [ ] Probar todo en la PC antes de publicar la v1.0.6
 - [x] Pruebas automáticas en GitHub (68 pruebas, corren en cada cambio y antes de compilar)
 - [x] Versión en inglés: panel, bienvenida, sitio, Conectar e instalador
-- [ ] Siguiente: página, capturas y README; canal beta en Ajustes; firma digital gratuita
+- [x] Página y README con capturas nuevas (ES/EN), formularios de fallas e ideas
+- [x] Canal beta en Ajustes; parches desde la versión anterior y desde la última estable
+- [ ] Firma digital: solicitar SignPath Foundation (gratis; política lista en CODE_SIGNING.md). Lo hace el dueño del repo.
+- [ ] Activar "Private vulnerability reporting" en Settings → Security del repositorio (lo hace el dueño)
 - [ ] Pendiente del usuario: video y publicación en Reddit
 
 ## LO QUE YA NOS DISTINGUE (no perder)
