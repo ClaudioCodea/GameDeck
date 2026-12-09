@@ -23,6 +23,8 @@ for gi, g in enumerate(cfg.get("grupos", [])):
         items.append(it)
     groups.append({"title": g.get("titulo", ""), "show": g.get("mostrar", ""), "buttons": items})
 out = html.replace("/*FORCE_DEMO*/false", "true").replace("/*DEMO_CONFIG*/null", json.dumps(groups, ensure_ascii=False))
+i18n = open(os.path.join(ROOT, "app", "web", "i18n.js"), encoding="utf-8").read()
+out = out.replace('<script src="i18n.js"></script>', "<script>\n" + i18n + "\n</script>")
 out = out.replace("<title>GameDeck</title>", "<title>GameDeck demo</title>")
 out = out.replace("<h1>GameDeck</h1>", "<h1>GameDeck · Demo</h1>")
 open(os.path.join(ROOT, "docs", "demo.html"), "w", encoding="utf-8").write(out)

@@ -719,6 +719,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/icon-512.png":
             with open(rutas.res("web", "icon-512.png"), "rb") as f:
                 self.send(200, f.read(), "image/png")
+        elif path == "/i18n.js":
+            with open(rutas.res("web", "i18n.js"), "rb") as f:
+                self.send(200, f.read(), "text/javascript; charset=utf-8")
         elif path == "/icon.png":
             with open(rutas.res("web", "icon.png"), "rb") as f:
                 self.send(200, f.read(), "image/png")

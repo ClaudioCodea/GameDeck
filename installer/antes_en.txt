@@ -1,0 +1,26 @@
+﻿GameDeck turns your iPad, tablet or phone into your PC's dashboard: FPS, temperatures, your games with their covers and the controls you use while playing.
+
+WHAT THIS INSTALLER WILL DO
+- Copy GameDeck to Program Files.
+- Include two free tools: PresentMon (by Intel, to measure FPS) and LibreHardwareMonitor (for temperatures and fans).
+- If you choose, install PawnIO and Xbox Game Bar (see below).
+- Create a Windows Firewall rule called "GameDeck" (port 8080) so your iPad can connect.
+- If you choose, open GameDeck automatically when you sign in.
+- When it finishes, open a page on this PC with a QR code to connect your iPad.
+
+WHY IT ASKS FOR ADMINISTRATOR RIGHTS
+Windows only lets programs with administrator rights read game FPS and temperature and fan sensors. That is why GameDeck runs with those rights. So it does not ask every time you turn on the PC, it registers a Windows task called "GameDeck".
+
+PAWNIO (CPU TEMPERATURE AND FANS)
+To read CPU temperature and control fans, LibreHardwareMonitor uses PawnIO, a free open-source driver (pawnio.eu) that replaced the old WinRing0, which Windows Defender blocked. If your PC does not have it, the installer offers to install it; you can uncheck it, but then you will not see CPU temperature or be able to control its fans. You may need to restart the PC once.
+
+XBOX GAME BAR
+The record buttons use Xbox Game Bar, which comes with Windows. If your PC does not have it, the installer offers to install it free from the Microsoft Store.
+
+PRIVACY
+GameDeck only answers devices on your local network. Buttons require a 6-digit PIN. It does not send your data anywhere. It only connects to the internet to download Steam covers, check GitHub for a new version and measure ping.
+
+"WINDOWS PROTECTED YOUR PC" WARNING
+If it appeared when opening this installer, it is because GameDeck does not have a digital signature yet. Its code is open and you can review it on GitHub.
+
+Uninstalling removes the startup task and the firewall rule, and fans go back to automatic.

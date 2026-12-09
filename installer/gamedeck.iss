@@ -25,10 +25,10 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-InfoBeforeFile=antes.txt
 LicenseFile=..\LICENSE
 OutputDir=..\dist
 OutputBaseFilename=GameDeckSetup
+ShowLanguageDialog=auto
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
 UninstallDisplayName={#MyAppName}
@@ -38,29 +38,54 @@ SolidCompression=yes
 CloseApplications=no
 
 [Languages]
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; InfoBeforeFile: "antes.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "antes_en.txt"
+
+[CustomMessages]
+es.TaskInicio=Abrir GameDeck al iniciar Windows (recomendado)
+en.TaskInicio=Open GameDeck when Windows starts (recommended)
+es.TaskEscritorio=Crear un acceso directo en el escritorio
+en.TaskEscritorio=Create a desktop shortcut
+es.TaskPawnIO=Instalar PawnIO (controlador gratuito de código abierto, necesario para la temperatura del CPU y los ventiladores)
+en.TaskPawnIO=Install PawnIO (free open-source driver, needed for CPU temperature and fans)
+es.TaskGameBar=Instalar Xbox Game Bar desde Microsoft Store (necesaria para los botones de grabar)
+en.TaskGameBar=Install Xbox Game Bar from the Microsoft Store (needed for the record buttons)
+es.MsgPawnIO=Instalando PawnIO (sensores del CPU y ventiladores)...
+en.MsgPawnIO=Installing PawnIO (CPU sensors and fans)...
+es.MsgGameBar=Instalando Xbox Game Bar desde Microsoft Store...
+en.MsgGameBar=Installing Xbox Game Bar from the Microsoft Store...
+es.RunAbrir=Abrir GameDeck y conectar mi iPad
+en.RunAbrir=Open GameDeck and connect my iPad
+es.Conectar=GameDeck - Conectar iPad
+en.Conectar=GameDeck - Connect iPad
+es.Desinstalar=Desinstalar GameDeck
+en.Desinstalar=Uninstall GameDeck
+es.BorrarDatos=¿Borrar también tus botones, PIN y portadas?
+en.BorrarDatos=Also delete your buttons, PIN and covers?
+es.BorrarNo=Elige No si vas a volver a instalar GameDeck.
+en.BorrarNo=Choose No if you will reinstall GameDeck.
 
 [Tasks]
-Name: "inicio"; Description: "Abrir GameDeck al iniciar Windows (recomendado)"
-Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
-Name: "pawnio"; Description: "Instalar PawnIO (controlador gratuito de código abierto, necesario para la temperatura del CPU y los ventiladores)"; Check: not PawnIOInstalado
-Name: "gamebar"; Description: "Instalar Xbox Game Bar desde Microsoft Store (necesaria para los botones de grabar)"; Check: not GameBarInstalada
+Name: "inicio"; Description: "{cm:TaskInicio}"
+Name: "escritorio"; Description: "{cm:TaskEscritorio}"; Flags: unchecked
+Name: "pawnio"; Description: "{cm:TaskPawnIO}"; Check: not PawnIOInstalado
+Name: "gamebar"; Description: "{cm:TaskGameBar}"; Check: not GameBarInstalada
 
 [Files]
 Source: "..\dist\GameDeck\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [INI]
-Filename: "{group}\GameDeck - Conectar iPad.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:8080/bienvenida"
+Filename: "{group}\{cm:Conectar}.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:8080/bienvenida"
 
 [Icons]
 Name: "{group}\GameDeck"; Filename: "{app}\{#MyAppExe}"
-Name: "{group}\Desinstalar GameDeck"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:Desinstalar}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\GameDeck"; Filename: "{app}\{#MyAppExe}"; Tasks: escritorio
 
 [Run]
-Filename: "{cmd}"; Parameters: "/c winget install --id namazso.PawnIO --exact --source winget --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "Instalando PawnIO (sensores del CPU y ventiladores)..."; Flags: runhidden waituntilterminated; Tasks: pawnio
-Filename: "{cmd}"; Parameters: "/c winget install --id 9NZKPSTSNW4P --source msstore --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "Instalando Xbox Game Bar desde Microsoft Store..."; Flags: runhidden waituntilterminated runasoriginaluser; Tasks: gamebar
-Filename: "{app}\{#MyAppExe}"; Parameters: "--bienvenida"; Description: "Abrir GameDeck y conectar mi iPad"; Flags: postinstall nowait shellexec runascurrentuser skipifsilent
+Filename: "{cmd}"; Parameters: "/c winget install --id namazso.PawnIO --exact --source winget --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "{cm:MsgPawnIO}"; Flags: runhidden waituntilterminated; Tasks: pawnio
+Filename: "{cmd}"; Parameters: "/c winget install --id 9NZKPSTSNW4P --source msstore --accept-package-agreements --accept-source-agreements --silent"; StatusMsg: "{cm:MsgGameBar}"; Flags: runhidden waituntilterminated runasoriginaluser; Tasks: gamebar
+Filename: "{app}\{#MyAppExe}"; Parameters: "--bienvenida"; Description: "{cm:RunAbrir}"; Flags: postinstall nowait shellexec runascurrentuser skipifsilent
 ; Actualización silenciosa desde el panel: volver a abrir GameDeck al terminar
 Filename: "{app}\{#MyAppExe}"; Parameters: "--actualizado"; Flags: nowait runascurrentuser; Check: WizardSilent
 
@@ -68,7 +93,7 @@ Filename: "{app}\{#MyAppExe}"; Parameters: "--actualizado"; Flags: nowait runasc
 Filename: "{app}\{#MyAppExe}"; Parameters: "--desinstalar"; Flags: runhidden waituntilterminated; RunOnceId: "GameDeckDesinstalar"
 
 [UninstallDelete]
-Type: files; Name: "{group}\GameDeck - Conectar iPad.url"
+Type: files; Name: "{group}\{cm:Conectar}.url"
 Type: filesandordirs; Name: "{app}"
 
 [Code]
@@ -115,8 +140,8 @@ begin
   begin
     Datos := ExpandConstant('{userappdata}\GameDeck');
     if DirExists(Datos) and not UninstallSilent then
-      if MsgBox('¿Borrar también tus botones, PIN y portadas?' + #13#10 + '(' + Datos + ')' + #13#10#13#10 +
-                'Elige No si vas a volver a instalar GameDeck.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      if MsgBox(CustomMessage('BorrarDatos') + #13#10 + '(' + Datos + ')' + #13#10#13#10 +
+                CustomMessage('BorrarNo'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
         DelTree(Datos, True, True, True);
   end;
 end;

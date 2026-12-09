@@ -315,6 +315,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
 </main>
 <div class="sheetBg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
+<script src="i18n.js"></script>
 <script>
 {
 (function () { // Safari < 14.5 no soporta gap en flex: se agregan márgenes de respaldo
@@ -514,6 +515,8 @@ function cfgHtml() {
   <div><h2>Fuera de casa</h2>${remHtml()}</div>
   <div><h2>Tablero en este dispositivo</h2><div class="list">${CARD_TXT.map(c => `<div class="btrow"><span class="nm">${c[1]}</span><button class="sw" data-cfg="card" data-k="${c[0]}" aria-pressed="${cards[c[0]] !== false}" aria-label="Mostrar ${c[1]}"></button></div>`).join('')}</div>
     <p class="note">Elige qué tarjetas ver junto a los botones. Se guarda solo en este dispositivo.</p></div>
+  <div><h2>Idioma en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['es', 'Español'], ['en', 'English']].map(t => `<button class="sbtn${langPref === t[0] ? ' on' : ''}" data-cfg="lang" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
+    <p class="note">Automático usa el idioma de tu iPad o celular.</p></div>
   <div><h2>Apariencia en este dispositivo</h2><div class="seg">${[['auto', 'Automático'], ['dark', 'Oscuro'], ['light', 'Claro']].map(t => `<button class="sbtn${theme === t[0] ? ' on' : ''}" data-cfg="theme" data-k="${t[0]}">${t[1]}</button>`).join('')}</div>
     <p class="note">Automático sigue el modo claro u oscuro de tu iPad o celular.</p></div>
   <div><h2>Seguridad</h2>
@@ -565,7 +568,8 @@ function remHtml() {
     <div class="notes">1. Instala Tailscale (gratis) en tu PC y en este dispositivo.\n2. Entra con la misma cuenta en los dos.\n3. Vuelve aquí: aparecerán tu dirección y tu código para fuera de casa.</div>
     <a class="sbtn" href="https://tailscale.com/download" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:10px">Descargar Tailscale</a>`;
 }
-let secData = null, theme = 'auto';
+let secData = null, theme = 'auto', langPref = 'auto';
+try { langPref = localStorage.getItem('gdlang') || 'auto'; } catch (e) {}
 try { theme = localStorage.getItem('gdtheme') || 'auto'; } catch (e) {}
 function setTheme(t) {
   theme = t;
@@ -841,6 +845,7 @@ $('pane').addEventListener('click', e => {
   if (cb) {
     if (cb.dataset.cfg === 'rescan') cfgOp({op: 'rescan'}, cb, 'Búsqueda terminada');
     else if (cb.dataset.cfg === 'theme') setTheme(cb.dataset.k);
+    else if (cb.dataset.cfg === 'lang') { try { if (cb.dataset.k === 'auto') localStorage.removeItem('gdlang'); else localStorage.setItem('gdlang', cb.dataset.k); } catch (e) {} location.reload(); }
     else if (cb.dataset.cfg === 'card') { cards[cb.dataset.k] = cb.getAttribute('aria-pressed') !== 'true'; try { localStorage.setItem('gdcards', JSON.stringify(cards)); } catch (e) {} applyLayout(); renderPane(); }
     else if (cb.dataset.cfg === 'pin') openSheet(`<h3>¿Cambiar el PIN?</h3><p class="note">Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.</p><div class="sheetBtns"><button class="sbtn" data-sh="close">Cancelar</button><button class="sbtn pri" data-sh="pin">Cambiar</button></div>`);
     else { const v = cb.getAttribute('aria-pressed') !== 'true'; cfgOp({op: 'visible', clave: cb.dataset.clave, visible: v}, cb, v ? 'Juego visible' : 'Juego oculto'); }
@@ -896,7 +901,7 @@ function openSheet(html) { $('sheet').innerHTML = html; $('sheetBg').classList.a
 function closeSheet() { $('sheetBg').classList.remove('show'); $('sheet').innerHTML = ''; }
 $('sheetBg').addEventListener('click', e => { if (e.target === $('sheetBg')) closeSheet(); });
 const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 1 ? 'ahora' : 'hace ' + m + ' min'; };
-const hhmm = t => new Date(t * 1000).toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'});
+const hhmm = t => new Date(t * 1000).toLocaleTimeString(window.GD_LOCALE || 'es-MX', {hour: '2-digit', minute: '2-digit'});
 const durTxt = s => { const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
 const median = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
 
@@ -986,7 +991,7 @@ function drawSum(p, pre = 'cS_') {
   plot(pre + p.id, {t0, t1, ymax: niceMax(Math.max.apply(null, pts.map(q => q[1] || 0).concat([60])), 30), label: 'FPS durante la partida',
     series: [{pts: pts.map(q => [q[0], q[1]]), color: '--fps'}]});
 }
-const dateTxt = t => new Date(t * 1000).toLocaleDateString('es-MX', {day: 'numeric', month: 'short'}) + ' ' + hhmm(t);
+const dateTxt = t => new Date(t * 1000).toLocaleDateString(window.GD_LOCALE || 'es-MX', {day: 'numeric', month: 'short'}) + ' ' + hhmm(t);
 function delta(v) {
   if (!ok(v) || Math.abs(v) < 1) return '';
   return ` <span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '▲' : '▼'}${Math.abs(Math.round(v))}</span>`;
@@ -1166,7 +1171,7 @@ function formHtml() {
     ? `<select class="inp" id="edVal">${Object.keys(sys).map(k => `<option value="${k}"${k === f.valor ? ' selected' : ''}>${esc(sys[k])}</option>`).join('')}</select>`
     : f.tipo === 'pasos'
     ? `<textarea class="inp" id="edVal" rows="6" style="min-height:140px;padding:10px 12px;font:14px/1.5 ui-monospace,Consolas,monospace" placeholder="abrir: discord://&#10;esperar: 3&#10;sistema: mic_silenciar" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(f.valor || '')}</textarea>`
-    : `<input class="inp" id="edVal" value=""${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\\\Juegos\\\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    : `<input class="inp" id="edVal" value=""${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\Juegos\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
   const help = f.tipo === 'teclas' ? 'Une las teclas con +. Puedes usar ctrl, shift, alt, win, f1 a f24, letras, números, esc, tab, enter, espacio, flechas (arriba, abajo, izquierda, derecha) y teclas multimedia.'
     : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).'
     : f.tipo === 'pasos' ? 'Hasta 10 pasos, se hacen en orden. Cada línea empieza con teclas:, abrir:, sistema: o esperar: (segundos). Ejemplo: abrir Discord, esperar 3 segundos y silenciar el micrófono.'
@@ -1483,7 +1488,7 @@ async function tick() {
   }
 }
 
-function clock() { $('clock').textContent = new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'}); }
+function clock() { $('clock').textContent = new Date().toLocaleTimeString(window.GD_LOCALE || 'es-MX', {hour: '2-digit', minute: '2-digit'}); }
 document.addEventListener('click', () => { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} });
 
 if (window.ResizeObserver) { const ro = new ResizeObserver(drawAll); ro.observe(document.body); } else window.addEventListener('resize', drawAll);
