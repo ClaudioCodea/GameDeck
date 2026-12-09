@@ -408,8 +408,8 @@ def welcome_page():
                          "Regla “GameDeck” creada: tu iPad puede conectarse en redes privadas (tu casa) y por Tailscale. En redes públicas queda cerrado para protegerte." if fw else "No se creó la regla; el iPad no podrá conectarse. Abre GameDeck como administrador."))
     pub = arranque.public_networks()
     if pub:
-        names = ", ".join(html.escape(n) for n in pub)
-        checks.append(_check("warn", "Red pública", f"Windows tiene tu red <b>{names}</b> como pública, así que GameDeck no responde ahí. "
+        names = html.escape(", ".join(pub))
+        checks.append(_check("warn", "Red pública", f"Windows tiene como pública tu red «{names}», así que GameDeck no responde ahí. "
                              "Si es la red de tu casa, márcala como privada: Configuración → Red e Internet → tu red → Perfil de red: Privada. "
                              "Si estás en una cafetería, escuela u hotel, déjala así."))
     if arranque.opciones().get("inicio") is False:
