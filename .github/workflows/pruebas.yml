@@ -1,0 +1,32 @@
+name: Pruebas
+
+# Revisa GameDeck en cada cambio: código de conexión, seguridad del PIN, botones,
+# historial, sensores de distintas marcas, actualizaciones y el JavaScript de las páginas.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Instalar herramientas
+        run: |
+          pip install pytest psutil
+          npm install --no-save acorn
+      - name: Correr pruebas
+        env:
+          NODE_PATH: ${{ github.workspace }}/node_modules
+        run: python -m pytest -q tests

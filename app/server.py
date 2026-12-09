@@ -19,7 +19,6 @@ import ipaddress
 import json
 import os
 import re
-import secrets
 import socket
 import subprocess
 import sys
@@ -35,6 +34,7 @@ import psutil
 import rutas
 import codigo
 import remoto
+import seguridad
 import medios
 import lhm
 import biblioteca
@@ -340,13 +340,13 @@ def remote_info():
     r = dict(remoto.info())
     r["pc"] = socket.gethostname()
     try:
-        r["codigo_local"] = codigo.encode(local_ip(), PIN)
+        r["codigo_local"] = codigo.encode(local_ip(), seguridad.PIN)
     except ValueError:
         r["codigo_local"] = None
     if r.get("ip"):
-        r["url"] = f"http://{r['ip']}:{PORT}/?pin={PIN}"
+        r["url"] = f"http://{r['ip']}:{PORT}/?pin={seguridad.PIN}"
         try:
-            r["codigo"] = codigo.encode(r["ip"], PIN)
+            r["codigo"] = codigo.encode(r["ip"], seguridad.PIN)
         except ValueError:
             r["codigo"] = None
     return r
@@ -369,9 +369,9 @@ def qrcode_ok():
 
 def welcome_page():
     ip = local_ip()
-    url = f"http://{ip}:{PORT}/?pin={PIN}"
+    url = f"http://{ip}:{PORT}/?pin={seguridad.PIN}"
     try:
-        code = codigo.encode(ip, PIN)
+        code = codigo.encode(ip, seguridad.PIN)
     except ValueError:
         code = "—"
     try:
@@ -433,7 +433,7 @@ def welcome_page():
                   'Cuando esté activo, aquí verás tu dirección y código para usar fuera de casa.</p>')
     with open(rutas.res("web", "bienvenida.html"), encoding="utf-8") as f:
         page = f.read()
-    for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": PIN, "{{CODE}}": code,
+    for k, v in {"{{VERSION}}": VERSION, "{{QR}}": qr, "{{URL}}": html.escape(url), "{{PIN}}": seguridad.PIN, "{{CODE}}": code,
                  "{{CHECKS}}": "".join(checks), "{{REMOTO}}": remote, "{{DATA}}": html.escape(rutas.DATA)}.items():
         page = page.replace(k, v)
     return page.encode("utf-8")
@@ -486,26 +486,9 @@ def library_info():
 
 # ------------------------------------------------------------ Botones y acciones
 CONFIG = configuracion.CONFIG
-PIN_FILE = rutas.data("pin.txt")
 _buttons = {"mtime": None, "groups": [], "byid": {}}
 
 
-FIRST_RUN = not os.path.exists(PIN_FILE)
-
-
-def load_pin():
-    if os.path.exists(PIN_FILE):
-        with open(PIN_FILE, encoding="utf-8") as f:
-            pin = f.read().strip()
-        if pin:
-            return pin
-    pin = f"{secrets.randbelow(10**6):06d}"
-    with open(PIN_FILE, "w", encoding="utf-8") as f:
-        f.write(pin)
-    return pin
-
-
-PIN = load_pin()
 
 
 def buttons():
@@ -673,89 +656,7 @@ def run_action(b):
 WATCHER = juego.GameWatcher(buttons)
 
 
-# ------------------------------------------------------------------- Seguridad
-_fails = {}          # ip -> [intentos fallidos, bloqueado hasta]
-_HOSTNAME = socket.gethostname().lower()
-
-
-def client_allowed(ip):
-    """Solo red local, la propia PC o VPN privada (Tailscale). Nunca internet."""
-    try:
-        return not ipaddress.ip_address(ip).is_global
-    except ValueError:
-        return False
-
-
-def host_allowed(host):
-    """Evita que una página web ajena use tu navegador para hablar con el servidor."""
-    h = (host or "").strip().lower()
-    if h.startswith("["):                      # IPv6: [::1]:8080
-        h = h[1:h.find("]")]
-    elif h.count(":") == 1:                    # quitar :8080
-        h = h.split(":")[0]
-    if h in ("localhost", _HOSTNAME, _HOSTNAME + ".local") or h.endswith(".ts.net"):
-        return True
-    try:
-        ipaddress.ip_address(h)
-        return True
-    except ValueError:
-        return False
-
-
-_global = {"hits": deque(), "until": 0.0}   # intentos fallidos de toda la red
-GLOBAL_MAX, GLOBAL_WINDOW, GLOBAL_LOCK = 30, 900, 900
-
-
-def _is_loopback(ip):
-    try:
-        return ipaddress.ip_address(ip).is_loopback
-    except ValueError:
-        return False
-
-
-def check_pin(ip, pin):
-    """None si está bien; si no, (código, mensaje).
-    Bloquea por dispositivo tras 5 fallos y, por si alguien cambia de IP para adivinar,
-    también a toda la red tras 30 fallos en 15 min (la propia PC nunca se bloquea)."""
-    now = time.time()
-    count, until = _fails.get(ip, [0, 0])
-    if until > now:
-        return 429, f"Demasiados intentos. Espera {int(until - now) + 1} s."
-    if _global["until"] > now and not _is_loopback(ip):
-        return 429, f"Demasiados intentos con PIN equivocado en tu red. Espera {int(_global['until'] - now) + 1} s."
-    if secrets.compare_digest(str(pin or ""), PIN):
-        _fails.pop(ip, None)
-        return None
-    count += 1
-    until = now + min(3600, 60 * 2 ** (count - 5)) if count >= 5 else 0
-    _fails[ip] = [count, until]
-    hits = _global["hits"]
-    hits.append(now)
-    while hits and hits[0] < now - GLOBAL_WINDOW:
-        hits.popleft()
-    if len(hits) >= GLOBAL_MAX:
-        _global["until"] = now + GLOBAL_LOCK
-        hits.clear()
-        SECURITY_LOG.append({"t": now, "msg": "Muchos intentos con PIN equivocado desde tu red: bloqueado 15 min."})
-        print("[Seguridad] Demasiados PIN equivocados en la red; bloqueo general 15 min")
-    if count == 5:
-        SECURITY_LOG.append({"t": now, "msg": f"5 intentos con PIN equivocado desde {ip}."})
-    return 401, "PIN incorrecto"
-
-
-SECURITY_LOG = deque(maxlen=20)   # avisos para Ajustes → Seguridad
-
-
-def new_pin():
-    """Genera un PIN nuevo; los dispositivos conectados tendrán que escribirlo otra vez."""
-    global PIN
-    pin = f"{secrets.randbelow(10**6):06d}"
-    with open(PIN_FILE, "w", encoding="utf-8") as f:
-        f.write(pin)
-    PIN = pin
-    _fails.clear()
-    SECURITY_LOG.append({"t": time.time(), "msg": "PIN cambiado."})
-    return pin
+# ------------------------------------------------------------------- Seguridad (ver seguridad.py)
 
 
 # ------------------------------------------------------------------- Servidor web
@@ -777,21 +678,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
 
     def _guard(self):
-        if not client_allowed(self.client_address[0]) or not host_allowed(self.headers.get("Host")):
+        if not seguridad.client_allowed(self.client_address[0]) or not seguridad.host_allowed(self.headers.get("Host")):
             self.send(403, {"error": "solo se permite desde tu red local"})
             return False
         # Una página web ajena puede intentar mandar órdenes desde tu navegador: su Origin no coincide.
-        origin = self.headers.get("Origin")
-        if origin and origin != "null":
-            o = origin.split("://", 1)[-1].rstrip("/").lower()
-            if o != (self.headers.get("Host") or "").lower():
-                self.send(403, {"error": "origen no permitido"})
-                return False
+        if not seguridad.origin_allowed(self.headers.get("Origin"), self.headers.get("Host")):
+            self.send(403, {"error": "origen no permitido"})
+            return False
         return True
 
     def _pin_header(self):
         """Para lecturas con datos personales (rutas de programas, dispositivos)."""
-        bad = check_pin(self.client_address[0], self.headers.get("X-Pin"))
+        bad = seguridad.check_pin(self.client_address[0], self.headers.get("X-Pin"))
         if bad:
             self.send(bad[0], {"error": bad[1]})
             return False
@@ -875,7 +773,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, configuracion.editor_view())
         elif path == "/api/seguridad":
             if self._pin_header():
-                self.send(200, {"avisos": list(SECURITY_LOG), "bloqueados": sum(1 for c, u in _fails.values() if u > time.time())})
+                self.send(200, {"avisos": list(seguridad.SECURITY_LOG), "bloqueados": seguridad.blocked_count()})
         elif path == "/api/perfiles":
             if not self._pin_header():
                 return
@@ -903,7 +801,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(min(n, 8192)) or b"{}")
         except Exception:
             return self.send(400, {"error": "petición inválida"})
-        bad = check_pin(self.client_address[0], data.get("pin"))
+        bad = seguridad.check_pin(self.client_address[0], data.get("pin"))
         if bad:
             return self.send(bad[0], {"error": bad[1]})
         if path == "/api/restart":
@@ -915,7 +813,7 @@ class Handler(BaseHTTPRequestHandler):
                 if op == "rescan":
                     configuracion.rescan()
                 elif op == "pin_nuevo":
-                    return self.send(200, {"ok": True, "pin": new_pin()})
+                    return self.send(200, {"ok": True, "pin": seguridad.new_pin()})
                 elif op == "visible":
                     configuracion.set_visible(str(data.get("clave")), bool(data.get("visible")))
                 elif op and (op.startswith("btn_") or op.startswith("group_")):
@@ -1063,10 +961,10 @@ if __name__ == "__main__":
     threading.Thread(target=sampler, args=(fps,), daemon=True).start()
     print("=" * 52)
     print(f"  GameDeck {VERSION}")
-    print(f"  Abre en el iPad:  http://{local_ip()}:{PORT}/?pin={PIN}")
-    print(f"  PIN para los botones: {PIN}   (está en pin.txt)")
+    print(f"  Abre en el iPad:  http://{local_ip()}:{PORT}/?pin={seguridad.PIN}")
+    print(f"  PIN para los botones: {seguridad.PIN}   (está en pin.txt)")
     try:
-        print(f"  Código de conexión: {codigo.encode(local_ip(), PIN)}   (escríbelo en claudiocodea.github.io/GameDeck/conectar)")
+        print(f"  Código de conexión: {codigo.encode(local_ip(), seguridad.PIN)}   (escríbelo en claudiocodea.github.io/GameDeck/conectar)")
     except ValueError:
         pass
     print("  Minimiza esta ventana; si la cierras, el panel se desconecta.")
@@ -1074,6 +972,6 @@ if __name__ == "__main__":
         print("  OJO: sin permisos de administrador no habrá FPS.")
     print("=" * 52)
     print(f"  En esta PC: http://localhost:{PORT}/bienvenida  (código QR y revisión)")
-    if FIRST_RUN or "--bienvenida" in sys.argv:
+    if seguridad.FIRST_RUN or "--bienvenida" in sys.argv:
         threading.Timer(4, arranque.open_url, args=(f"http://localhost:{PORT}/bienvenida",)).start()
     serve().serve_forever()

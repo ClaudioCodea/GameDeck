@@ -13,3 +13,7 @@ app/LibreHardwareMonitor/
 app/*.log
 scripts/portadas/cache/
 app/version.txt
+
+__pycache__/
+.pytest_cache/
+node_modules/
