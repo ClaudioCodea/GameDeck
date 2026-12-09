@@ -774,7 +774,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
             self.send(200, dict(actualizar.state, actual=VERSION, auto=actualizar.auto_enabled(),
-                                instalado=actualizar.installed()))
+                                canal_beta=actualizar.beta_enabled(), instalado=actualizar.installed()))
         elif path == "/api/biblioteca":
             self.send(200, library_info())
         elif path == "/api/editor":
@@ -861,6 +861,9 @@ class Handler(BaseHTTPRequestHandler):
                     actualizar.install(restart_into)
                 elif op == "auto":
                     actualizar.set_auto(bool(data.get("on")))
+                elif op == "beta":
+                    actualizar.set_beta(bool(data.get("on")))
+                    actualizar.check(VERSION)
                 else:
                     raise ValueError("operación desconocida")
             except Exception as e:

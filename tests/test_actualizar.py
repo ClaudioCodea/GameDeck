@@ -58,3 +58,21 @@ def test_parche_no_puede_salirse_de_la_carpeta(app_dir):
     with pytest.raises(ValueError):
         a._apply_patch(data, man)
     assert not os.path.exists(os.path.join(os.path.dirname(app_dir), "fuera.exe"))
+
+
+def test_canal_beta_elige_la_mas_alta(monkeypatch):
+    rels = [{"tag_name": "v1.0.6", "prerelease": False, "assets": [{"name": "x"}]},
+            {"tag_name": "v1.0.7-beta.1", "prerelease": True, "assets": [{"name": "x"}]},
+            {"tag_name": "v1.0.7-beta.2", "prerelease": True, "assets": []},          # compilándose
+            {"tag_name": "v1.0.8", "prerelease": False, "assets": [{"name": "x"}], "draft": True}]
+    monkeypatch.setattr(a, "_get", lambda url, timeout=20: json.dumps(rels).encode())
+    assert a._newest()["tag_name"] == "v1.0.7-beta.1"
+
+
+def test_opciones_no_se_pisan():
+    a.set_auto(False)
+    a.set_beta(True)
+    assert a.auto_enabled() is False and a.beta_enabled() is True
+    a.set_auto(True)
+    assert a.beta_enabled() is True
+    a.set_beta(False)

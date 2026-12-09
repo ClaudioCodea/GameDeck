@@ -426,7 +426,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     'Apaga los que no quieras ver en la pestaña Juegos. Los juegos nuevos se agregan solos al iniciar el programa.': 'Turn off the ones you don\'t want in the Games tab. New games are added automatically when the program starts.',
     'Actualizaciones': 'Updates', 'Versión instalada': 'Installed version', 'Buscar ahora': 'Check now', 'Actualizar ahora': 'Update now',
     'Buscar actualizaciones solo (cada 6 horas)': 'Check for updates automatically (every 6 hours)', 'Buscar actualizaciones automáticamente': 'Check for updates automatically',
-    'Tienes la versión más nueva.': 'You have the latest version.', 'Todavía no se ha revisado.': 'Not checked yet.', 'Hay una versión nueva.': 'There is a new version.',
+    'Tienes la versión más nueva.': 'You have the latest version.', 'Recibir versiones beta': 'Get beta versions', 'Guardado': 'Saved',
+    'Las betas traen lo nuevo antes, pero pueden tener fallas. Si la desactivas, te quedas en tu versión hasta que salga la siguiente estable.': 'Betas bring new features earlier but may have bugs. If you turn it off, you stay on your version until the next stable one is released.', 'Todavía no se ha revisado.': 'Not checked yet.', 'Hay una versión nueva.': 'There is a new version.',
     'Hay una versión nueva de GameDeck:': 'There is a new version of GameDeck:', 'Ver novedades': 'What\'s new', 'Ir a la descarga': 'Go to download',
     'Solo se descargan los archivos que cambiaron': 'Only the files that changed are downloaded', 'Actualización iniciada': 'Update started',
     'Actualizando… el panel se reconectará solo': 'Updating… the panel will reconnect by itself', 'Instalando… GameDeck se reiniciará en unos segundos.': 'Installing… GameDeck will restart in a few seconds.',
@@ -1668,11 +1669,14 @@ function updHtml() {
     ${u.estado === 'disponible' ? `<p class="note" style="margin:0">${how} Tus botones, PIN y perfiles se conservan.</p>
       ${u.notas ? `<div class="notes">${esc(u.notas)}</div>` : ''}
       ${u.metodo !== 'manual' ? '<button class="sbtn pri" data-upd="instalar">Actualizar ahora</button>' : '<a class="sbtn" href="https://claudiocodea.github.io/GameDeck/#descargar" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ir a la descarga</a>'}` : ''}
-    <div class="btrow"><span class="nm">Buscar actualizaciones solo (cada 6 horas)</span><button class="sw" data-upd="auto" aria-pressed="${!!u.auto}" aria-label="Buscar actualizaciones automáticamente"></button></div>`;
+    <div class="btrow"><span class="nm">Buscar actualizaciones solo (cada 6 horas)</span><button class="sw" data-upd="auto" aria-pressed="${!!u.auto}" aria-label="Buscar actualizaciones automáticamente"></button></div>
+    <div class="btrow"><span class="nm">Recibir versiones beta</span><button class="sw" data-upd="beta" aria-pressed="${!!u.canal_beta}" aria-label="Recibir versiones beta"></button></div>
+    <p class="note">Las betas traen lo nuevo antes, pero pueden tener fallas. Si la desactivas, te quedas en tu versión hasta que salga la siguiente estable.</p>`;
 }
 async function updOp(body, label, btn) {
   if (mode === 'demo') {
     if (body.op === 'auto') DEMO_UPD.auto = body.on;
+    if (body.op === 'beta') DEMO_UPD.canal_beta = body.on;
     if (body.op === 'instalar') { toast('Demostración: aquí se descargaría y reiniciaría GameDeck'); closeSheet(); return; }
     toast('Demostración: ' + label); loadUpd(); return;
   }
@@ -1684,6 +1688,7 @@ async function updOp(body, label, btn) {
 function updClick(el) {
   const a = el.dataset.upd;
   if (a === 'auto') updOp({op: 'auto', on: el.getAttribute('aria-pressed') !== 'true'}, 'Guardado', el);
+  if (a === 'beta') updOp({op: 'beta', on: el.getAttribute('aria-pressed') !== 'true'}, 'Guardado', el);
   else if (a === 'buscar') updOp({op: 'buscar'}, 'Buscando actualizaciones', el);
   else if (a === 'instalar') updOp({op: 'instalar'}, 'Actualización iniciada', el);
 }
@@ -1708,7 +1713,7 @@ let DEMO_HIST = (() => {
   add('steam:1174180', 'Red Dead Redemption 2', 2 * d, 121, 48.7, 36.2, 14, 79, 77, null);
   return out;
 })();
-const DEMO_UPD = {actual: '1.0.3', ultima: '1.0.4', estado: 'disponible', metodo: 'parche', tamano: 2300000, auto: true,
+const DEMO_UPD = {actual: '1.0.3', ultima: '1.0.4', estado: 'disponible', metodo: 'parche', tamano: 2300000, auto: true, canal_beta: false,
   notas: '• Nueva gráfica de temperaturas por núcleo\n• Corrige el aviso de tirones en juegos a más de 240 FPS\n• Mejoras en el editor de botones'};
 
 // ---------- Gráficas

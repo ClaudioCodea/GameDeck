@@ -87,16 +87,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # La versión anterior es la release más reciente (distinta de esta) que ya tiene manifest.json.
-          # Ojo: "gh release download" sin etiqueta tomaría la propia versión nueva, que aún no tiene archivos.
-          $prev = "-"
-          $tag = gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.tag_name != env.VER) | select([.assets[].name] | index("manifest.json"))][0].tag_name // ""'
-          Write-Host "Versión anterior con manifiesto: '$tag'"
-          if ($tag) {
-            gh release download $tag --repo "${{ github.repository }}" --pattern manifest.json --dir prev
-            if (Test-Path prev/manifest.json) { $prev = "prev/manifest.json" }
+          # Parches desde la versión anterior y desde la última estable (por si alguien viene de la estable
+          # y no instaló las betas). Ojo: "gh release download" sin etiqueta tomaría esta misma versión.
+          $rels = gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '[.[] | select(.draft | not) | select(.tag_name != env.VER) | select([.assets[].name] | index("manifest.json")) | {tag: .tag_name, pre: .prerelease}]' | ConvertFrom-Json
+          $tags = @()
+          if ($rels.Count -gt 0) { $tags += $rels[0].tag }
+          $stable = $rels | Where-Object { -not $_.pre } | Select-Object -First 1
+          if ($stable -and ($tags -notcontains $stable.tag)) { $tags += $stable.tag }
+          Write-Host "Versiones anteriores con manifiesto: $($tags -join ', ')"
+          if ($tags.Count -eq 0) { python scripts/parche.py dist/GameDeck "$env:VER" - salida dist/GameDeckSetup.exe }
+          foreach ($t in $tags) {
+            Remove-Item -Recurse -Force prev -ErrorAction SilentlyContinue
+            gh release download $t --repo "${{ github.repository }}" --pattern manifest.json --dir prev
+            $m = if (Test-Path prev/manifest.json) { "prev/manifest.json" } else { "-" }
+            python scripts/parche.py dist/GameDeck "$env:VER" $m salida dist/GameDeckSetup.exe
           }
-          python scripts/parche.py dist/GameDeck "$env:VER" $prev salida dist/GameDeckSetup.exe
           Get-ChildItem salida
 
       - uses: actions/upload-artifact@v4

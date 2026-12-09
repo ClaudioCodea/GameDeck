@@ -74,17 +74,37 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def auto_enabled():
+def _opts():
     try:
         with open(OPTS, encoding="utf-8-sig") as f:
-            return bool(json.load(f).get("auto", True))
+            o = json.load(f)
+        return o if isinstance(o, dict) else {}
     except (OSError, ValueError):
-        return True
+        return {}
+
+
+def _set_opt(key, value):
+    o = _opts()
+    o[key] = bool(value)
+    with open(OPTS, "w", encoding="utf-8") as f:
+        json.dump(o, f)
+
+
+def auto_enabled():
+    return bool(_opts().get("auto", True))
 
 
 def set_auto(on):
-    with open(OPTS, "w", encoding="utf-8") as f:
-        json.dump({"auto": bool(on)}, f)
+    _set_opt("auto", on)
+
+
+def beta_enabled():
+    """Canal beta: también avisa de versiones de prueba (por ejemplo 1.0.7-beta.1)."""
+    return bool(_opts().get("beta", False))
+
+
+def set_beta(on):
+    _set_opt("beta", on)
 
 
 def installed():
@@ -93,13 +113,22 @@ def installed():
 
 
 # ------------------------------------------------------------------ buscar
+def _newest():
+    """Con el canal beta: la versión más alta publicada, sea estable o de prueba (y que ya tenga archivos)."""
+    rels = json.loads(_get(API.rsplit("/", 1)[0] + "?per_page=20"))
+    rels = [r for r in rels if not r.get("draft") and r.get("assets")]
+    if not rels:
+        return {}
+    return max(rels, key=lambda r: _ver(r.get("tag_name", "")))
+
+
 def check(version):
     """Consulta la última versión publicada. No descarga nada."""
     state["actual"] = version
     with _lock:
         state.update(estado="buscando", error=None)
         try:
-            rel = json.loads(_get(API))
+            rel = _newest() if beta_enabled() else json.loads(_get(API))
         except Exception as e:
             state.update(estado="error", error="No pude consultar las versiones en GitHub: " + str(e))
             return dict(state)
@@ -107,7 +136,7 @@ def check(version):
         assets = {a["name"]: a for a in rel.get("assets", [])}
         _release.clear()
         _release.update(tag=tag, assets=assets)
-        state.update(ultima=tag.lstrip("v"), notas=(rel.get("body") or "").strip()[:4000],
+        state.update(ultima=tag.lstrip("v"), beta=bool(rel.get("prerelease")), notas=(rel.get("body") or "").strip()[:4000],
                      revisado=round(time.time()))
         # Una versión recién creada aún no tiene archivos mientras GitHub la compila: no avisar todavía.
         if not tag or _ver(tag) <= _ver(version) or not assets:
