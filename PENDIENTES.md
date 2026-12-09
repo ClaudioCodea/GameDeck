@@ -60,7 +60,7 @@ Qué hacer:
 - [ ] Historial más largo opcional (hoy 15 min; PC HW Monitor guarda 1 hora).
 - [x] Tablero personalizable: mover y elegir tarjetas (MetricViewer, Pitikapp).
 - [x] Temas de color claro/oscuro (PC HW Monitor tiene 9 paletas).
-- [ ] Más idiomas (PC HW Monitor tiene 14); empezar con inglés.
+- [x] Inglés listo (9 dic 2026). Más idiomas después.
 
 ## 7. EXTRAS QUE NOS DIFERENCIARÍAN MÁS  (ideas)
 - [ ] "¿Puedo correr este juego?" con el hardware detectado (Zal lo tiene).
@@ -95,7 +95,10 @@ Qué hacer:
 - [x] Red, ping, disco, consumo; discos en Componentes; tablero personalizable
 - [x] Botones de varios pasos y lo que suena ahora (OBS se quitó a pedido)
 - [ ] Probar todo en la PC antes de publicar la v1.0.6
-- [ ] Pendiente del usuario: capturas, video y publicación en Reddit; firma digital (tiene costo); inglés
+- [x] Pruebas automáticas en GitHub (68 pruebas, corren en cada cambio y antes de compilar)
+- [x] Versión en inglés: panel, bienvenida, sitio, Conectar e instalador
+- [ ] Siguiente: página, capturas y README; canal beta en Ajustes; firma digital gratuita
+- [ ] Pendiente del usuario: video y publicación en Reddit
 
 ## LO QUE YA NOS DISTINGUE (no perder)
 - Monitor + botonera + control del juego en un solo panel.
