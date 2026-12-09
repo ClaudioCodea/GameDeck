@@ -1,4 +1,5 @@
 import pytest
+import os
 import seguridad as s
 
 
@@ -61,3 +62,50 @@ def test_cambiar_pin():
     assert len(nuevo) == 6 and nuevo.isdigit()
     assert open(s.PIN_FILE).read() == nuevo
     assert s.check_pin("192.168.0.10", nuevo) is None
+
+
+def test_registro_de_actividad_sin_el_pin():
+    s.check_pin("192.168.0.10", "000000", now=3000)
+    s.log("Botón: Discord", "192.168.0.10")
+    texto = open(s.LOG_FILE, encoding="utf-8").read()
+    assert "PIN equivocado" in texto and "Botón: Discord" in texto and "192.168.0.10" in texto
+    assert "000000" not in texto and "123456" not in texto      # nunca se escribe un PIN
+
+
+def test_avisos_sobreviven_al_reinicio():
+    s.log("5 intentos con PIN equivocado desde 192.168.0.66.", "192.168.0.66", aviso=True)
+    s.log("algo normal")
+    s.SECURITY_LOG.clear()
+    s._load_avisos()                                              # lo que hace al arrancar
+    assert [a["msg"] for a in s.SECURITY_LOG] == ["5 intentos con PIN equivocado desde 192.168.0.66."]
+
+
+def test_registro_rota_al_crecer(monkeypatch):
+    monkeypatch.setattr(s, "LOG_MAX", 200)
+    for i in range(20):
+        s.log(f"línea {i}")
+    assert os.path.exists(s.LOG_FILE + ".1")
+    assert os.path.getsize(s.LOG_FILE) < 400
+
+
+def test_dispositivo_nuevo_avisa_una_vez():
+    assert s.check_pin("192.168.0.20", "123456", now=4000) is None
+    assert s.check_pin("192.168.0.20", "123456", now=4010) is None
+    nuevos = [a for a in s.SECURITY_LOG if "Dispositivo nuevo" in a["msg"]]
+    assert len(nuevos) == 1
+    assert s.check_pin("127.0.0.1", "123456", now=4020) is None   # la propia PC no avisa
+    assert len([a for a in s.SECURITY_LOG if "Dispositivo nuevo" in a["msg"]]) == 1
+
+
+def test_bloqueo_general_no_deja_fuera_a_tu_ipad():
+    assert s.check_pin("192.168.0.20", "123456", now=5000) is None          # tu iPad ya entró antes
+    for i in range(s.GLOBAL_MAX):                                           # alguien en tu wifi falla a propósito
+        s.check_pin(f"192.168.1.{i}", "000000", now=5001 + i)
+    assert s.check_pin("192.168.0.20", "123456", now=5100) is None          # tu iPad sigue entrando
+    assert s.check_pin("192.168.2.200", "123456", now=5100)[0] == 429       # uno desconocido no
+
+
+def test_cambiar_pin_olvida_dispositivos():
+    s.check_pin("192.168.0.20", "123456", now=6000)
+    s.new_pin()
+    assert not s._is_known("192.168.0.20", 6001)

@@ -519,7 +519,8 @@ function cfgHtml() {
   <div><h2>Seguridad</h2>
     <p class="note" style="margin:0 0 10px">GameDeck solo responde a tu red local. Los botones y los datos de tus programas piden el PIN; tras varios intentos equivocados se bloquea un rato. Si compartiste tu código o tu PIN, cámbialo: los demás dispositivos tendrán que escribir el nuevo.</p>
     ${(secData && secData.avisos && secData.avisos.length) ? `<div class="list">${secData.avisos.slice().reverse().map(a => `<div class="btrow"><span class="nm">${esc(a.msg)}</span><span class="k">${new Date(a.t * 1000).toLocaleString([], {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span></div>`).join('')}</div>` : '<p class="k" style="margin:0 0 10px">Sin avisos de seguridad.</p>'}
-    <button class="sbtn" data-cfg="pin">Cambiar PIN</button></div>
+    <button class="sbtn" data-cfg="pin">Cambiar PIN</button>
+    <p class="note">Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad${secData && secData.archivo ? `: <b>${esc(secData.archivo)}</b>` : ', en la carpeta de datos de GameDeck'}.</p></div>
   <div><h2>Acerca de</h2><p class="note">GameDeck ${esc(c.version || '')}. El PIN también está en el archivo pin.txt, en la carpeta de datos de GameDeck.</p></div>`;
 }
 // Tablero personalizable: qué tarjetas se ven (por dispositivo)

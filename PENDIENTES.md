@@ -104,3 +104,15 @@ Qué hacer:
 - Biblioteca con horas de Steam y actualizaciones pendientes.
 - Instalador único, código de conexión, en español, gratis y de código abierto.
 - Actualización automática que baja solo los archivos que cambiaron.
+
+## Revisión de seguridad (9 dic 2026)
+Lista revisada: IDs en la URL, registro como admin, /admin, API keys, .env en Git, fuerza bruta,
+chatbot, scripts en el perfil, archivos subidos, inyección SQL, ransomware y falta de registros.
+- [x] Sin cuentas, sin /admin, sin base de datos, sin subida de archivos: no aplican.
+- [x] Sin claves ni .env en el código ni en el historial de Git (pin.txt y botones.json ignorados).
+- [x] PIN con bloqueo por dispositivo y de toda la red; textos escapados en la página.
+- [x] Registro de actividad persistente (actividad.log) y avisos que sobreviven al reinicio.
+- [x] Aviso cuando un dispositivo nuevo entra con el PIN.
+- [x] El bloqueo general ya no deja fuera a tus dispositivos conocidos.
+- [x] Verificación en dos pasos en GitHub (protege las actualizaciones automáticas).
+- [ ] Firmar el .exe con un certificado (evita el aviso de SmartScreen y confirma que es tuyo).

@@ -172,6 +172,14 @@ def _apply_patch(data, manifest):
                 pass
 
 
+def _log(msg, aviso=False):
+    try:
+        import seguridad
+        seguridad.log(msg, aviso=aviso)
+    except Exception:
+        pass
+
+
 def install(on_restart):
     """Descarga e instala la versión nueva. on_restart(): cerrar esta copia y abrir la nueva."""
     if state["estado"] != "disponible":
@@ -192,6 +200,7 @@ def install(on_restart):
                 data = _download(a["browser_download_url"], a.get("size"))
                 state.update(estado="instalando", progreso=None)
                 _apply_patch(data, manifest)
+                _log(f"Actualización aplicada (parche): {state['actual']} → {state['ultima']}")
                 print(f"[Actualización] Parche aplicado: {state['actual']} → {state['ultima']}. Reiniciando…")
                 on_restart([sys.executable, "--actualizado"])
             else:
@@ -199,6 +208,7 @@ def install(on_restart):
                 data = _download(a["browser_download_url"], a.get("size"))
                 if _sha(data) != (manifest.get("instalador") or {}).get("sha256"):
                     raise ValueError("el instalador llegó dañado; no se instaló nada")
+                _log(f"Actualización descargada y verificada (instalador): {state['actual']} → {state['ultima']}")
                 state.update(estado="instalando", progreso=None)
                 path = rutas.data("GameDeckSetup.exe")
                 with open(path, "wb") as f:
@@ -208,6 +218,7 @@ def install(on_restart):
                                  creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
         except Exception as e:
             state.update(estado="error", progreso=None, error=str(e))
+            _log(f"Actualización fallida: {e}", aviso=True)
             print(f"[Actualización] {e}")
 
     threading.Thread(target=run, daemon=True).start()

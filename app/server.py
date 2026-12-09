@@ -773,7 +773,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, configuracion.editor_view())
         elif path == "/api/seguridad":
             if self._pin_header():
-                self.send(200, {"avisos": list(seguridad.SECURITY_LOG), "bloqueados": seguridad.blocked_count()})
+                self.send(200, {"avisos": list(seguridad.SECURITY_LOG), "bloqueados": seguridad.blocked_count(),
+                                "archivo": seguridad.LOG_FILE})
         elif path == "/api/perfiles":
             if not self._pin_header():
                 return
@@ -801,9 +802,12 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(min(n, 8192)) or b"{}")
         except Exception:
             return self.send(400, {"error": "petición inválida"})
-        bad = seguridad.check_pin(self.client_address[0], data.get("pin"))
+        ip = self.client_address[0]
+        bad = seguridad.check_pin(ip, data.get("pin"))
         if bad:
             return self.send(bad[0], {"error": bad[1]})
+        if path not in ("/api/media", "/api/hw", "/api/action"):   # volumen y ventiladores mandan muchas órdenes seguidas
+            seguridad.log(f"{path} {data.get('op') or ''}".strip(), ip)
         if path == "/api/restart":
             ok = arranque.restart()
             return self.send(200 if ok else 500, {"ok": ok} if ok else {"error": "no encontré el inicio automático"})
@@ -886,6 +890,7 @@ class Handler(BaseHTTPRequestHandler):
         b = buttons()["byid"].get(str(data.get("id")))
         if b is None:
             return self.send(404, {"error": "ese botón ya no existe"})
+        seguridad.log(f"Botón: {b.get('texto', '?')}", ip)
         try:
             run_action(b)
         except Exception as e:
@@ -972,6 +977,8 @@ if __name__ == "__main__":
         print("  OJO: sin permisos de administrador no habrá FPS.")
     print("=" * 52)
     print(f"  En esta PC: http://localhost:{PORT}/bienvenida  (código QR y revisión)")
+    print(f"  Registro de actividad: {seguridad.LOG_FILE}")
+    seguridad.log(f"GameDeck {VERSION} iniciado")
     if seguridad.FIRST_RUN or "--bienvenida" in sys.argv:
         threading.Timer(4, arranque.open_url, args=(f"http://localhost:{PORT}/bienvenida",)).start()
     serve().serve_forever()

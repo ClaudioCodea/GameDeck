@@ -11,6 +11,8 @@ app/portadas/
 app/PresentMon*.exe
 app/LibreHardwareMonitor/
 app/*.log
+app/*.log.1
+app/dispositivos.json
 scripts/portadas/cache/
 app/version.txt
 
