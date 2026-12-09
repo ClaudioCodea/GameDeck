@@ -125,7 +125,9 @@
     'Se generará uno nuevo al azar. Los otros dispositivos conectados tendrán que escribirlo.': 'A new random one will be generated. Other connected devices will have to enter it.',
     'Tu PIN nuevo': 'Your new PIN', 'No se pudo cambiar el PIN': 'Could not change the PIN', 'Demostración: aquí se generaría un PIN nuevo': 'Demo: a new PIN would be generated here',
     'Este dispositivo ya lo guardó. En los demás, escríbelo cuando lo pidan, o vuelve a escanear el QR de la PC (menú Inicio → GameDeck - Conectar iPad).': 'This device already saved it. On the others, enter it when asked, or scan the QR code on the PC again (Start menu → GameDeck - Connect iPad).',
-    'PIN cambiado.': 'PIN changed.', 'Acerca de': 'About',
+    'PIN cambiado.': 'PIN changed.',
+    'Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad': 'Everything done with the PIN (buttons, changes, wrong attempts and new devices) is kept in the activity log',
+    'Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad, en la carpeta de datos de GameDeck.': 'Everything done with the PIN (buttons, changes, wrong attempts and new devices) is kept in the activity log, in the GameDeck data folder.', 'Acerca de': 'About',
     // ---- editor
     'Editar botón': 'Edit button', 'Nuevo botón': 'New button', '+ Agregar botón': '+ Add button', '+ Grupo': '+ Group', 'Nuevo grupo': 'New group',
     'Nuevo nombre': 'New name', 'Renombrar grupo': 'Rename group', 'Borrar grupo': 'Delete group', 'Ponle nombre al grupo': 'Name the group',
@@ -205,6 +207,7 @@
     'LibreHardwareMonitor no responde': 'LibreHardwareMonitor is not responding',
     // ---- seguridad (mensajes del servidor)
     'Muchos intentos con PIN equivocado desde tu red: bloqueado 15 min.': 'Many wrong-PIN attempts from your network: locked for 15 min.',
+    'Muchos intentos con PIN equivocado desde tu red: bloqueado 15 min (tus dispositivos conocidos siguen entrando).': 'Many wrong-PIN attempts from your network: locked for 15 min (your known devices can still get in).',
     'solo se permite desde tu red local': 'only allowed from your local network', 'origen no permitido': 'origin not allowed',
     // ---- recomendación (mensajes del servidor)
     'Tu laptop está usando la batería: conviene el plan equilibrado y jugar conectado al cargador para tener todo el rendimiento.': 'Your laptop is on battery: the balanced plan is better, and play plugged in for full performance.',
@@ -256,6 +259,7 @@
     [/^(\d+) juegos de Steam, Xbox y Epic\.$/, '$1 Steam, Xbox and Epic games.'],
     [/^Tus botones, el PIN y las portadas están en (.+)\. Para cambiar el PIN usa Ajustes → Seguridad en el panel\.$/, 'Your buttons, PIN and covers are in $1. To change the PIN use Settings → Security in the panel.'],
     [/^Perfil: (.+)$/, 'Profile: $1'],
+    [/^Dispositivo nuevo entró con el PIN: (.+)\. Si no fuiste tú, cambia el PIN\.$/, 'New device signed in with the PIN: $1. If it was not you, change the PIN.'],
     [/^línea (\d+): (.+)$/, function (m, n, x) { return 'line ' + n + ': ' + tr(x); }],
     [/^«(.+)» no se reconoce$/, '“$1” is not recognized'],
     [/^máximo (\d+) pasos$/, 'at most $1 steps'], [/^tecla desconocida: (.+)$/, 'unknown key: $1'],
