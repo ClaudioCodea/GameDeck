@@ -728,6 +728,7 @@ $('pinForm').addEventListener('submit', e => {
   try { localStorage.setItem('pcpin', pin); } catch (er) {}
   $('pinForm').classList.remove('show');
   toast('PIN guardado', 'ok');
+  try { tick(); } catch (er) {}
 });
 
 // ---------- Panel de control: pestañas, botones y conexiones
@@ -744,6 +745,13 @@ async function getP(url) {
   const r = await fetch(url, {cache: 'no-store', headers: {'X-Pin': pin}});
   if (r.status === 401) { pinBad = true; needPin(); return null; }
   return r.ok ? r.json() : null;
+}
+// Todas las lecturas llevan el PIN: sin él, alguien en tu misma red no ve tus juegos, componentes ni botones
+async function fetchP(url) {
+  if (!pin || pinBad) { needPin(); throw new Error('pin'); }
+  const r = await fetch(url, {cache: 'no-store', headers: {'X-Pin': pin}});
+  if (r.status === 401) { pinBad = true; needPin(); throw new Error('pin'); }
+  return r;
 }
 function needPin() { $('pinForm').classList.add('show'); $('pinIn').focus(); }
 function setGroups(g) { groups = g; if (tab[0] === 'g' && !groups[+tab.slice(1)]) tab = 'g0'; renderTabs(); renderPane(); }
@@ -898,7 +906,7 @@ function setTheme(t) {
 }
 async function loadCfg() {
   if (mode === 'demo') { cfgData = JSON.parse(JSON.stringify(DEMO_CFG)); secData = {avisos: []}; remData = {instalado: false}; if (tab === 'cfg') renderPane(); return; }
-  try { const r = await fetch('api/config', {cache: 'no-store'}); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
+  try { const r = await fetchP('api/config'); if (r.ok) { cfgData = await r.json(); if (tab === 'cfg') renderPane(); } } catch (e) {}
   if (pin) {
     try { const j = await getP('api/seguridad'); if (j) secData = j; } catch (e) {}
     try { const j = await getP('api/remoto'); if (j) remData = j; } catch (e) {}
@@ -976,7 +984,7 @@ function hwHtml() {
 async function loadHw() {
   if (mode === 'demo') { hw = JSON.parse(JSON.stringify(DEMO_HW)); if (tab === 'hw' && !sliding && !renaming) renderPane(); return; }
   try {
-    const r = await fetch('api/hw', {cache: 'no-store'}); if (!r.ok) return;
+    const r = await fetchP('api/hw'); if (!r.ok) return;
     const j = await r.json();
     if (JSON.stringify(j) !== JSON.stringify(hw)) { hw = j; if (tab === 'hw' && !sliding && !renaming) renderPane(); }
   } catch (e) {}
@@ -1197,7 +1205,7 @@ $('pane').addEventListener('change', e => {
 
 async function loadButtons() {
   try {
-    const r = await fetch('api/buttons', {cache: 'no-store'});
+    const r = await fetchP('api/buttons'); if (!r.ok) return;
     const j = await r.json();
     cfgVersion = j.version; setGroups(j.groups || []); loadLib();
   } catch (e) {}
@@ -1284,7 +1292,7 @@ let histData = null, histGame = null, histT = 0;
 async function loadSup() {
   if (mode === 'demo') { supData = demoSup(); histData = DEMO_HIST; }
   else {
-    try { const r = await fetch('api/supervision', {cache: 'no-store'}); if (r.ok) supData = await r.json(); } catch (e) {}
+    try { const r = await fetchP('api/supervision'); if (r.ok) supData = await r.json(); } catch (e) {}
     if (!histData || Date.now() - histT > 30000) {     // el historial cambia poco
       if (pin && !pinBad) { try { const j = await getP('api/historial'); if (j) { histData = j.partidas; histT = Date.now(); } } catch (e) {} }
     }
@@ -1574,7 +1582,7 @@ $('sheet').addEventListener('click', e => {
 let lib = {juegos: {}, recientes: []};
 async function loadLib() {
   if (mode === 'demo') lib = demoLib();
-  else { try { const r = await fetch('api/biblioteca', {cache: 'no-store'}); if (r.ok) { const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(lib)) return; lib = j; } } catch (e) { return; } }
+  else { try { const r = await fetchP('api/biblioteca'); if (r.ok) { const j = await r.json(); if (JSON.stringify(j) === JSON.stringify(lib)) return; lib = j; } } catch (e) { return; } }
   if ((curGroup() || {}).show === 'juego' && !(game && !showList)) renderPane();
 }
 setInterval(() => { if ((curGroup() || {}).show === 'juego' && mode !== 'off') loadLib(); }, 30000);
@@ -1641,7 +1649,7 @@ const UPD_TXT = {sin_revisar: 'Todavía no se ha revisado.', buscando: 'Buscando
   disponible: 'Hay una versión nueva.', descargando: 'Descargando…', instalando: 'Instalando… GameDeck se reiniciará en unos segundos.', error: 'No se pudo completar.'};
 async function loadUpd() {
   if (mode === 'demo') upd = DEMO_UPD;
-  else { try { const r = await fetch('api/actualizacion', {cache: 'no-store'}); if (r.ok) upd = await r.json(); } catch (e) {} }
+  else { try { const r = await fetchP('api/actualizacion'); if (r.ok) upd = await r.json(); } catch (e) {} }
   if (tab === 'cfg' && !editing) renderPane();
 }
 function updHtml() {
@@ -1791,7 +1799,7 @@ async function tick() {
   if (FORCE_DEMO && mode !== 'demo') { mode = 'demo'; setStatus('demo', 'Demostración · no controla ninguna PC'); setGroups(DEMO_GROUPS); loadDevices(); loadLib(); }
   if (mode === 'demo') { const d = demo(); pushFt(d.ft); render(d); updateGame(); handleUpdate({update: DEMO_UPD.estado === 'disponible' ? DEMO_UPD.ultima : null}); return; }
   try {
-    const r = await fetch('api/stats', {cache: 'no-store'});
+    const r = await fetchP('api/stats');
     if (!r.ok) throw new Error(r.status);
     const s = await r.json();
     if (!everLive || s.cfg !== cfgVersion) loadButtons();
@@ -1800,6 +1808,7 @@ async function tick() {
     if (s.cpu) render(s);
     setGame(s.game || null);
   } catch (e) {
+    if (e.message === 'pin' || e.message === '429') { setStatus('off', e.message === 'pin' ? 'Escribe el PIN de tu PC' : 'Demasiados intentos · espera un momento'); return; }
     if (!everLive) { mode = 'demo'; setStatus('demo', 'Demostración · datos de ejemplo'); setGroups(DEMO_GROUPS); loadDevices(); loadLib(); render(demo()); }
     else { mode = 'off'; setStatus('off', 'Sin conexión · reintentando'); }
   }

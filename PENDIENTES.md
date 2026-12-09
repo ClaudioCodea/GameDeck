@@ -118,4 +118,10 @@ chatbot, scripts en el perfil, archivos subidos, inyección SQL, ransomware y fa
 - [x] Aviso cuando un dispositivo nuevo entra con el PIN.
 - [x] El bloqueo general ya no deja fuera a tus dispositivos conocidos.
 - [x] Verificación en dos pasos en GitHub (protege las actualizaciones automáticas).
+- [x] Firewall solo en redes privadas y de dominio (más Tailscale); aviso en la bienvenida si tu red es pública.
+- [x] El PIN también protege las lecturas (juegos, componentes, botones, supervisión).
+- [x] Servidor: tamaño máximo de petición, cierre de conexiones colgadas y tope de 64 conexiones.
+- [x] El código de conexión ya no viaja al servidor de la página pública (va después de #); aviso de no publicar capturas.
+- [x] Sección de Seguridad en el README.
+- [ ] HTTPS dentro de la red local (hoy solo va cifrado por Tailscale).
 - [ ] Firmar el .exe con un certificado (evita el aviso de SmartScreen y confirma que es tuyo).

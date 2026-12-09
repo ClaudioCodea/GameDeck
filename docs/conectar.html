@@ -168,6 +168,9 @@ h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600}
   });
 
   var q = new URLSearchParams(location.search);
+  // El código va después de # (no viaja al servidor de la página); ?c= se acepta por enlaces viejos
+  var h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('c')) { q.set('c', h.get('c')); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   if (q.get('agregar')) {                       // desde el panel: "Mis PCs" guarda la PC actual
     try { decode(q.get('agregar')); remember(q.get('agregar'), q.get('nombre') || ''); } catch (e) {}
     history.replaceState(null, '', location.pathname);

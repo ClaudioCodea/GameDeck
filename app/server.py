@@ -405,7 +405,13 @@ def welcome_page():
                          "Listo: abre un juego y verás sus FPS." if fps_ok and admin else "No se pueden medir FPS (falta PresentMon o permisos)."))
     fw = arranque.firewall_exists()
     checks.append(_check("ok" if fw else "bad", "Firewall de Windows",
-                         "Regla “GameDeck” creada: tu iPad puede conectarse." if fw else "No se creó la regla; el iPad no podrá conectarse. Abre GameDeck como administrador."))
+                         "Regla “GameDeck” creada: tu iPad puede conectarse en redes privadas (tu casa) y por Tailscale. En redes públicas queda cerrado para protegerte." if fw else "No se creó la regla; el iPad no podrá conectarse. Abre GameDeck como administrador."))
+    pub = arranque.public_networks()
+    if pub:
+        names = ", ".join(html.escape(n) for n in pub)
+        checks.append(_check("warn", "Red pública", f"Windows tiene tu red <b>{names}</b> como pública, así que GameDeck no responde ahí. "
+                             "Si es la red de tu casa, márcala como privada: Configuración → Red e Internet → tu red → Perfil de red: Privada. "
+                             "Si estás en una cafetería, escuela u hotel, déjala así."))
     if arranque.opciones().get("inicio") is False:
         checks.append(_check("warn", "Iniciar con Windows", "Desactivado (así lo elegiste). Tendrás que abrir GameDeck a mano."))
     else:
@@ -661,6 +667,7 @@ WATCHER = juego.GameWatcher(buttons)
 
 # ------------------------------------------------------------------- Servidor web
 class Handler(BaseHTTPRequestHandler):
+    timeout = 20                 # cierra conexiones que no mandan nada (evita que alguien acapare el servidor)
     def send(self, code, body, ctype="application/json"):
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
@@ -699,6 +706,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._guard():
             return
         path = self.path.split("?")[0]
+        # Todo lo que dice algo de tu PC pide el PIN; sin él solo se ve la página (que lo pide) y los íconos.
+        if path.startswith("/api/") and not self._pin_header():
+            return
         if path in ("/", "/index.html"):
             with open(rutas.res("web", "index.html"), "rb") as f:
                 self.send(200, f.read(), "text/html; charset=utf-8")
@@ -754,39 +764,30 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/supervision":
             self.send(200, SUP.report())
         elif path == "/api/recomendar":
-            if self._pin_header():
-                clave = urllib.parse.parse_qs(self.path.split("?", 1)[-1]).get("clave", [""])[0]
-                self.send(200, perfiles.recommend(clave, supervision.history()))
+            clave = urllib.parse.parse_qs(self.path.split("?", 1)[-1]).get("clave", [""])[0]
+            self.send(200, perfiles.recommend(clave, supervision.history()))
         elif path == "/api/remoto":
-            if self._pin_header():
-                self.send(200, remote_info())
+            self.send(200, remote_info())
         elif path == "/api/media":
-            if self._pin_header():
-                self.send(200, medios.now_playing())
+            self.send(200, medios.now_playing())
         elif path == "/api/historial":
-            if self._pin_header():
-                self.send(200, {"partidas": supervision.history()})
+            self.send(200, {"partidas": supervision.history()})
         elif path == "/api/actualizacion":
             self.send(200, dict(actualizar.state, actual=VERSION, auto=actualizar.auto_enabled(),
                                 instalado=actualizar.installed()))
         elif path == "/api/biblioteca":
             self.send(200, library_info())
         elif path == "/api/editor":
-            if self._pin_header():
-                self.send(200, configuracion.editor_view())
+            self.send(200, configuracion.editor_view())
         elif path == "/api/seguridad":
-            if self._pin_header():
-                self.send(200, {"avisos": list(seguridad.SECURITY_LOG), "bloqueados": seguridad.blocked_count(),
-                                "archivo": seguridad.LOG_FILE})
+            self.send(200, {"avisos": list(seguridad.SECURITY_LOG), "bloqueados": seguridad.blocked_count(),
+                            "archivo": seguridad.LOG_FILE})
         elif path == "/api/perfiles":
-            if not self._pin_header():
-                return
             self.send(200, {"perfiles": perfiles.all_profiles(), "opciones": perfiles.options(),
                             "juegos": [{"clave": game_key({"id": bid}), "texto": b.get("texto")}
                                        for bid, b in buttons()["byid"].items() if b.get("carpeta") or b.get("clave")]})
         elif path == "/api/devices":
-            if self._pin_header():
-                self.send(200, conexiones.snapshot())
+            self.send(200, conexiones.snapshot())
         else:
             self.send(404, {"error": "no encontrado"})
 
@@ -801,8 +802,16 @@ class Handler(BaseHTTPRequestHandler):
         if "application/json" not in (self.headers.get("Content-Type") or "").lower():
             return self.send(415, {"error": "petición inválida"})
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            data = json.loads(self.rfile.read(min(n, 8192)) or b"{}")
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.send(400, {"error": "petición inválida"})
+        if n < 0 or n > 8192:                       # un número negativo haría leer sin fin
+            self.close_connection = True
+            return self.send(413, {"error": "petición demasiado grande"})
+        try:
+            data = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError
         except Exception:
             return self.send(400, {"error": "petición inválida"})
         ip = self.client_address[0]
@@ -920,14 +929,35 @@ def restart_into(cmd):
     threading.Timer(1.0, os._exit, args=(0,)).start()
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    MAX_CONN = 64                # un iPad usa unas pocas; más que esto es alguien saturando el puerto
+    _busy = threading.BoundedSemaphore(MAX_CONN)
+
+    def process_request(self, request, client_address):
+        if not self._busy.acquire(blocking=False):
+            try:
+                request.close()
+            except OSError:
+                pass
+            return
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._busy.release()
+
+
 def serve():
     """El puerto puede tardar un momento en liberarse cuando la copia anterior se acaba de cerrar."""
     for _ in range(30):
         try:
-            return ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+            return Server(("0.0.0.0", PORT), Handler)
         except OSError:
             time.sleep(0.5)
-    return ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    return Server(("0.0.0.0", PORT), Handler)
 
 
 def local_ip():

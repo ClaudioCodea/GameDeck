@@ -51,13 +51,38 @@ def kill_old():
                 pass
 
 
+TS_RULE = TASK + " (Tailscale)"
+TS_RANGE = "100.64.0.0/10"          # direcciones de Tailscale
+
+
+def _netsh(*args):
+    return subprocess.run(["netsh", "advfirewall", "firewall", *args],
+                          capture_output=True, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
+
+
 def firewall(port):
-    r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={TASK}"],
-                       capture_output=True, creationflags=NO_WINDOW)
-    if r.returncode != 0:
-        subprocess.run(["netsh", "advfirewall", "firewall", "add", "rule", f"name={TASK}", "dir=in",
-                        "action=allow", "protocol=TCP", f"localport={port}"],
-                       capture_output=True, creationflags=NO_WINDOW)
+    """Abre el puerto solo en redes privadas (tu casa) y de dominio, nunca en redes públicas
+    (cafeterías, escuelas, hoteles). Aparte, permite Tailscale en cualquier red para usarlo fuera de casa.
+    Si la regla ya existía de una versión anterior (abierta en todas las redes), la corrige."""
+    if _netsh("show", "rule", f"name={TASK}").returncode != 0:
+        _netsh("add", "rule", f"name={TASK}", "dir=in", "action=allow", "protocol=TCP",
+               f"localport={port}", "profile=private,domain")
+    else:
+        _netsh("set", "rule", f"name={TASK}", "new", "profile=private,domain", f"localport={port}")
+    if _netsh("show", "rule", f"name={TS_RULE}").returncode != 0:
+        _netsh("add", "rule", f"name={TS_RULE}", "dir=in", "action=allow", "protocol=TCP",
+               f"localport={port}", f"remoteip={TS_RANGE}", "profile=any")
+
+
+def public_networks():
+    """Nombres de las redes conectadas que Windows tiene como públicas (sin contar Tailscale).
+    Ahí GameDeck no responde; si es la red de tu casa hay que marcarla como privada."""
+    try:
+        r = _ps("Get-NetConnectionProfile | Where-Object { $_.InterfaceAlias -notlike '*Tailscale*' -and "
+                "$_.NetworkCategory -eq 'Public' } | ForEach-Object { $_.Name }")
+        return [l.strip() for l in r.stdout.decode(errors="replace").splitlines() if l.strip()]
+    except Exception:
+        return []
 
 
 def opciones():
@@ -193,8 +218,8 @@ def uninstall():
     """Lo llama el desinstalador: deja la PC como estaba antes de GameDeck."""
     stop()
     _delete_tasks()
-    subprocess.run(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={TASK}"],
-                   capture_output=True, creationflags=NO_WINDOW)
+    _netsh("delete", "rule", f"name={TASK}")
+    _netsh("delete", "rule", f"name={TS_RULE}")
     print("[Desinstalar] Listo: sin inicio automático ni regla del firewall.")
 
 
