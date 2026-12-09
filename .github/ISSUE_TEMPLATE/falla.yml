@@ -1,0 +1,41 @@
+name: Reportar una falla / Report a bug
+description: Algo no funciona como debería / Something doesn't work as expected
+labels: ["falla"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. **No pegues tu PIN, tu código de conexión ni capturas del QR.**
+        Thanks for reporting. **Do not paste your PIN, connection code or QR screenshots.**
+  - type: textarea
+    id: que
+    attributes:
+      label: ¿Qué pasó? / What happened?
+      description: Qué hiciste, qué esperabas y qué pasó en cambio. / What you did, what you expected and what happened.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de GameDeck / GameDeck version
+      description: Ajustes → Actualizaciones / Settings → Updates
+      placeholder: "1.0.6"
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Tu PC / Your PC
+      description: Windows, procesador y tarjeta gráfica / Windows, CPU and graphics card
+      placeholder: "Windows 11, Ryzen 5 5600X, Radeon RX 6700 XT"
+  - type: input
+    id: pantalla
+    attributes:
+      label: ¿Dónde ves el panel? / Where do you view the panel?
+      placeholder: "iPad 9 (iOS 17), Safari"
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro (opcional) / Log (optional)
+      description: Las últimas líneas de arranque.log o actividad.log, en la carpeta de datos (%APPDATA%\GameDeck). Revisa que no tengan tu PIN. / Last lines of arranque.log or actividad.log in %APPDATA%\GameDeck. Make sure they don't include your PIN.
+      render: text

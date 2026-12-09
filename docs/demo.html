@@ -357,7 +357,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     // ---- juegos
     'Jugados recientemente': 'Recently played', 'Todos tus juegos': 'All your games', 'Ver todos los juegos': 'See all games',
     'Aún no hay juegos.': 'No games yet.', 'No encontré juegos de Steam, Xbox ni Epic.': 'No Steam, Xbox or Epic games found.',
-    'Cerrar juego': 'Close game', 'Forzar cierre': 'Force close', 'Traer al frente': 'Bring to front', 'Minimizar': 'Minimize',
+    'Cerrar juego': 'Close game', 'Jugando ahora': 'Playing now', 'Tiempo': 'Time', 'Audio': 'Audio', 'Pantalla completa': 'Fullscreen',
+    'Emparejado': 'Paired', 'Minimizar': 'Minimize', 'Forzar cierre': 'Force close', 'Traer al frente': 'Bring to front', 'Minimizar': 'Minimize',
     'Silenciar juego': 'Mute game', 'Volumen juego +': 'Game volume +', 'Volumen juego -': 'Game volume -', 'Volver al menú del juego': 'Back to the game menu',
     'El juego no respondió. Usa “Forzar cierre”.': 'The game did not respond. Use “Force close”.',
     'Actualización pendiente': 'Update pending', 'Juego oculto': 'Game hidden', 'Juego visible': 'Game visible',
@@ -583,6 +584,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     [/^(\d+) juegos de Steam, Xbox y Epic\.$/, '$1 Steam, Xbox and Epic games.'],
     [/^Tus botones, el PIN y las portadas están en (.+)\. Para cambiar el PIN usa Ajustes → Seguridad en el panel\.$/, 'Your buttons, PIN and covers are in $1. To change the PIN use Settings → Security in the panel.'],
     [/^Perfil: (.+)$/, 'Profile: $1'],
+    [/^Jugando ahora · (.+)$/, 'Playing now · $1'],
     [/^Windows tiene como pública tu red «(.+)», así que GameDeck no responde ahí\. Si es la red de tu casa, márcala como privada: Configuración → Red e Internet → tu red → Perfil de red: Privada\. Si estás en una cafetería, escuela u hotel, déjala así\.$/, 'Windows has your network “$1” set as public, so GameDeck does not answer there. If it is your home network, make it private: Settings → Network & Internet → your network → Network profile type: Private. If you are at a café, school or hotel, leave it as is.'],
     [/^Actualización fallida: (.+)$/, function (m, x) { return 'Update failed: ' + tr(x); }],
     [/^Dispositivo nuevo entró con el PIN: (.+)\. Si no fuiste tú, cambia el PIN\.$/, 'New device signed in with the PIN: $1. If it was not you, change the PIN.'],

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Problema de seguridad / Security issue
+    url: https://github.com/ClaudioCodea/GameDeck/security/advisories/new
+    about: Repórtalo en privado, no en un issue público. / Report it privately, not in a public issue.
+  - name: Preguntas frecuentes / FAQ
+    url: https://claudiocodea.github.io/GameDeck/#preguntas
+    about: Revisa si tu duda ya tiene respuesta. / Check if your question is already answered.

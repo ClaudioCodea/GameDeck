@@ -1,29 +1,55 @@
 # GameDeck
 
-Panel para monitorear y controlar una PC con Windows desde un iPad, celular o navegador
-de la misma red: FPS, temperaturas, uso de CPU/GPU, accesos directos a juegos con portadas,
-menú del juego abierto, audio, Bluetooth, mandos, ventiladores y plan de energía.
+[![Pruebas](https://github.com/ClaudioCodea/GameDeck/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ClaudioCodea/GameDeck/actions/workflows/pruebas.yml)
+[![Versión](https://img.shields.io/github/v/release/ClaudioCodea/GameDeck?label=versi%C3%B3n)](https://github.com/ClaudioCodea/GameDeck/releases/latest)
+[![Licencia](https://img.shields.io/badge/licencia-GPLv3-blue)](LICENSE)
 
-## Estructura
-- `app/` — servidor (Python) y página del panel (`app/web/index.html`).
-- `scripts/` — herramientas de desarrollo (`iniciar.bat`, `build_demo.py`).
-- `docs/` — página web pública (lista para GitHub Pages).
-- `.github/workflows/build.yml` — compila `GameDeck.exe` en Windows y publica el .zip.
+**Tu iPad, tablet o celular como el panel de tu PC gamer.** FPS, temperaturas, tus juegos con portada y los
+controles que usas mientras juegas, sin superposiciones encima del juego. Gratis, de código abierto, para Windows.
+*Also in English: the panel, installer and website switch to English automatically.*
+
+**[Descargar](https://github.com/ClaudioCodea/GameDeck/releases/latest/download/GameDeckSetup.exe)** ·
+**[Página](https://claudiocodea.github.io/GameDeck/)** · **[Probar la demo](https://claudiocodea.github.io/GameDeck/demo.html)** ·
+**[Reportar una falla](https://github.com/ClaudioCodea/GameDeck/issues/new/choose)**
+
+![Panel de GameDeck en un iPad](docs/img/panel.jpg)
+
+| Menú del juego abierto | Historial de partidas | En el celular |
+|---|---|---|
+| ![Menú del juego](docs/img/juego.jpg) | ![Supervisión](docs/img/supervision.jpg) | ![Celular](docs/img/telefono.jpg) |
+
+## Qué hace
+- **FPS, 1 % y 0.1 % bajo y frametime** con PresentMon de Intel; **temperaturas, uso, red, ping, disco y watts**.
+- **Tus juegos** de Steam, Xbox/Game Pass y Epic con portada, horas jugadas y aviso de actualizaciones; al jugar, un menú
+  para minimizar, silenciar solo el juego, capturar, grabar o cerrarlo.
+- **Supervisión:** tirones marcados, alertas de calor o VRAM llena y el **historial de partidas** para comparar.
+- **Perfiles por juego** (ventiladores, plan de energía, audio, límite de la GPU) y un **perfil recomendado** según tu PC.
+- **Botones propios:** atajos de teclado, programas, enlaces o **varios pasos**; audio, micrófono, Discord, Bluetooth,
+  mandos y **lo que suena** (Spotify, navegador…).
+- **Fuera de casa** con Tailscale, **varias PCs**, tema claro u oscuro, español e inglés.
+- **Se actualiza solo** descargando únicamente los archivos que cambiaron. Opción de **recibir betas** en Ajustes.
+
+## Instalar
+1. Descarga y abre **GameDeckSetup.exe** (Windows 10/11 de 64 bits). Si sale "Windows protegió tu PC": *Más información →
+   Ejecutar de todas formas* (el instalador todavía no tiene firma digital).
+2. Al terminar se abre una página con un **QR**: escanéalo con el iPad o celular en el mismo Wi-Fi, o escribe el código en
+   [Conectar](https://claudiocodea.github.io/GameDeck/conectar.html).
+3. En Safari: *Compartir → Agregar a pantalla de inicio*.
+
+Funciona con NVIDIA, AMD e Intel. Para la temperatura del CPU y los ventiladores, el instalador ofrece
+[PawnIO](https://pawnio.eu) (controlador libre que usa LibreHardwareMonitor).
 
 ## Desarrollo
 ```
 pip install -r requirements.txt
-python app/server.py        # como administrador
+python app/server.py              # como administrador
+python -m pytest tests            # pruebas (también corren solas en GitHub en cada cambio)
+python scripts/build_demo.py      # genera docs/demo.html (el panel con datos de ejemplo)
 ```
-
-## Publicar una versión
-Crea una etiqueta `vX.Y.Z` (por ejemplo desde GitHub > Releases > Draft a new release).
-GitHub Actions compila el programa, agrega PresentMon y LibreHardwareMonitor con sus
-licencias, y sube `GameDeck-vX.Y.Z.zip` a la versión.
-
-## Demo
-`python scripts/build_demo.py` genera `docs/demo.html`: el mismo panel con datos de ejemplo,
-para verlo sin una PC.
+- `app/` — servidor (Python) y panel web (`app/web/index.html`; traducción en `app/web/i18n.js`).
+- `docs/` — página pública (GitHub Pages). `installer/` — instalador (Inno Setup). `tests/` — pruebas.
+- **Publicar:** crea una versión `vX.Y.Z` en GitHub → Releases (con `-beta.N` para una beta). GitHub Actions corre las
+  pruebas, compila, arma el instalador y los parches, y los sube a la versión.
 
 ## Seguridad
 
@@ -41,7 +67,7 @@ GameDeck controla tu PC (abre programas, aprieta teclas, apaga), así que tráta
 
 Límites que conviene saber: la conexión dentro de tu red es HTTP sin cifrar (por Tailscale sí va cifrada), así que en
 una red que no controlas alguien podría ver el PIN. No publiques capturas de tu QR, código de conexión ni PIN.
-¿Encontraste un problema de seguridad? Abre un *issue* sin dar los detalles y te contacto en privado.
+¿Encontraste un problema de seguridad? Repórtalo en privado desde la pestaña *Security* del repositorio (o abre un *issue* sin dar los detalles y te contacto).
 
 ## Licencia
 GameDeck es software libre bajo la [GNU GPL v3](LICENSE): puedes usarlo, estudiarlo,

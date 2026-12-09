@@ -1,0 +1,11 @@
+name: Proponer una idea / Suggest an idea
+description: Algo que te gustaría que GameDeck hiciera / Something you'd like GameDeck to do
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Tu idea / Your idea
+      description: ¿Qué te gustaría y para qué lo usarías? / What would you like and what would you use it for?
+    validations:
+      required: true

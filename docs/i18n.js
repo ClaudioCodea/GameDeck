@@ -69,6 +69,13 @@
     'Privacidad': 'Privacy', 'Licencia GPLv3': 'GPLv3 license', 'Licencias de terceros': 'Third-party licenses',
     'Convierte tu iPad, tablet o celular en el panel de tu PC: FPS, temperaturas, tus juegos con portada, audio, ventiladores y más. Gratis para Windows.': 'Turn your iPad, tablet or phone into your PC\'s dashboard: FPS, temperatures, your games with covers, audio, fans and more. Free for Windows.',
     'GameDeck: el segundo monitor que ya tienes': 'GameDeck: the second monitor you already have', 'FPS, temperaturas y controles de tu PC en tu iPad o celular. Gratis para Windows.': 'Your PC\'s FPS, temperatures and controls on your iPad or phone. Free for Windows.',
+    'Historial de partidas': 'Match history', 'Cada partida guarda su resumen: FPS promedio, 1 % y 0.1 % bajo, tirones y temperaturas máximas. Las flechas te dicen si mejoró o empeoró contra la anterior.': 'Every match keeps its summary: average FPS, 1% and 0.1% lows, stutters and peak temperatures. Arrows tell you if it got better or worse than the previous one.',
+    'Perfil recomendado': 'Recommended profile', 'GameDeck revisa tu hardware y tus partidas y te sugiere ventiladores, plan de energía y límite de la GPU para cada juego, explicando por qué.': 'GameDeck looks at your hardware and your matches and suggests fans, power plan and GPU limit for each game, explaining why.',
+    'Atajos de teclado, programas, enlaces o varios pasos seguidos (abrir Discord, esperar, silenciar el micrófono). Además: horas jugadas y aviso de actualizaciones de Steam.': 'Keyboard shortcuts, programs, links or several steps in a row (open Discord, wait, mute the mic). Plus: hours played and Steam update notices.',
+    'Lo que suena': 'Now playing', 'La canción de Spotify, el navegador o el reproductor de Windows con sus controles, sin cuentas ni claves.': 'The song in Spotify, the browser or the Windows media player with its controls, no accounts or keys.',
+    'Fuera de casa y varias PCs': 'Away from home and several PCs', 'Con Tailscale (gratis) lo usas desde cualquier lugar sin abrir puertos. Guarda varias PCs y cambia entre ellas desde el iPad.': 'With Tailscale (free) you use it from anywhere without opening ports. Save several PCs and switch between them from the iPad.',
+    'A tu gusto': 'Your way', 'Tema claro u oscuro, eliges qué tarjetas ver, en español o inglés, y se actualiza solo descargando únicamente lo que cambió.': 'Light or dark theme, choose which cards to show, in English or Spanish, and it updates itself downloading only what changed.',
+    'Compara cada partida con la anterior.': 'Compare every match with the previous one.',
     // Conectar
     'Conecta con tu PC': 'Connect to your PC', 'Escribe el código que muestra GameDeck en tu PC (en la página de bienvenida). Puedes guardar varias PCs y cambiar entre ellas desde aquí.': 'Enter the code GameDeck shows on your PC (on the welcome page). You can save several PCs and switch between them here.',
     'Mis PCs': 'My PCs', 'Agregar otra PC': 'Add another PC', 'Código de conexión': 'Connection code', 'Nombre de esta PC (opcional)': 'Name of this PC (optional)',
@@ -91,7 +98,10 @@
     'Si en el futuro se muestran anuncios de Google AdSense, Google y sus socios podrán usar cookies para mostrar anuncios según tus visitas a este y otros sitios. Puedes desactivar los anuncios personalizados en': 'If Google AdSense ads are shown in the future, Google and its partners may use cookies to show ads based on your visits to this and other sites. You can turn off personalized ads in',
     'la configuración de anuncios de Google': 'Google\'s ad settings', '. Este aviso se actualizará antes de activarlos.': '. This notice will be updated before enabling them.',
     'Contacto': 'Contact', 'Para dudas sobre privacidad, abre un reporte en el repositorio del proyecto en GitHub.': 'For privacy questions, open an issue in the project\'s GitHub repository.',
-    'Privacidad · GameDeck': 'Privacy · GameDeck'
+    'Privacidad · GameDeck': 'Privacy · GameDeck',
+    'Panel de GameDeck en un iPad: FPS, temperaturas de CPU y GPU y portadas de juegos': 'GameDeck panel on an iPad: FPS, CPU and GPU temperatures and game covers',
+    'Menú del juego abierto con botones para minimizar, silenciar y cerrar': 'Open game menu with buttons to minimize, mute and close', 'GameDeck en un celular': 'GameDeck on a phone',
+    'Supervisión con el historial de partidas': 'Monitoring with match history', 'Pestaña Componentes con ventiladores, discos y plan de energía': 'Components tab with fans, disks and power plan'
   };
   var P = [
     [/^Conectando con (.+)…$/, function (m, x) { return 'Connecting to ' + (x === 'tu PC' ? 'your PC' : x) + '…'; }],
@@ -139,6 +149,10 @@
       }
     }).observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS});
     document.title = tr(document.title);
+    var imgs = document.querySelectorAll('img[data-en]');
+    for (var q2 = 0; q2 < imgs.length; q2++) imgs[q2].setAttribute('src', imgs[q2].getAttribute('data-en'));
+    var alts = document.querySelectorAll('img[alt]');
+    for (var q3 = 0; q3 < alts.length; q3++) alts[q3].setAttribute('alt', tr(alts[q3].getAttribute('alt')));
     var md = document.querySelectorAll('meta[name=description],meta[property="og:title"],meta[property="og:description"]');
     for (var q = 0; q < md.length; q++) md[q].setAttribute('content', tr(md[q].getAttribute('content')));
   }
