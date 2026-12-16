@@ -76,13 +76,29 @@ Qué hacer:
 - [ ] Probar todo lo anterior en la PC antes de publicar la v1.0.6
 
 ## PRUEBAS PENDIENTES EN LA PC ANTES DE PUBLICAR LA v1.0.6
+Revisión del 16 dic 2026 desde la nube (Linux, módulos de Windows simulados, Chromium). La PC no estuvo
+disponible para esta sesión, así que lo de Windows sigue pendiente. Resultado: 73/73 pruebas automáticas pasan.
 - [ ] Seguridad: el panel funciona normal, cambiar el PIN desde Ajustes, aviso al poner un PIN equivocado
+      Verificado en la nube: un PIN equivocado pide el PIN; con el correcto el panel carga; "Cambiar PIN" da uno nuevo,
+      el dispositivo lo guarda y el viejo deja de servir (401); 5 intentos equivocados → bloqueo de 60 s (429) y aviso
+      en Ajustes → Seguridad; Host ajeno → 403; Origin ajeno → 403; POST que no es JSON → 415.
+      Nota: un solo PIN equivocado no aparece como aviso (solo en actividad.log); el aviso sale al 5.º intento.
+      Falta en la PC: lo mismo desde el iPad.
 - [ ] Historial: jugar una partida de más de 1 minuto, ver que quede guardada y pedir el perfil recomendado
+      Verificado en la nube solo por pruebas automáticas (guardado, tope, comparación y recomendación). Falta jugar en la PC.
 - [ ] Tablero: red, ping, disco y watts con datos reales; discos en Componentes; ocultar tarjetas; tema claro
-- [ ] Multimedia: que muestre lo que suena (Spotify / navegador) y que los botones lo controlen
+      Verificado en la nube: tema claro y ocultar tarjetas funcionan y se recuerdan al recargar. Falta: datos reales.
+- [ ] Multimedia: que muestre lo que suena (Spotify / navegador) y que los botones lo controlen (necesita Windows)
 - [ ] Botón de varios pasos (por ejemplo: abrir Discord, esperar, silenciar micrófono)
+      Verificado en la nube: se crea desde el editor, aparece en el panel, corre los pasos en orden y rechaza más de 10.
+      Detalle menor: el editor muestra "esperar: 1.0" en lugar de "esperar: 1". Falta en la PC (Discord lo prueba Demian).
 - [ ] Mis PCs: que guarde la PC en la página Conectar
+      Verificado en la nube: el botón "Mis PCs" del panel abre Conectar con el código; Conectar guarda, lista, abre
+      y quita PCs. Falta probarlo en el iPad.
 - [ ] Actualización automática de 1.0.5 a 1.0.6 con parche
+      Verificado en la nube con el parche publicado en v1.0.6-beta.2: los 66 archivos pasan el SHA-256 del
+      manifest.json, se aplica sobre una 1.0.5 simulada y rechaza un parche de otra versión. Falta en la PC
+      (reemplazo del .exe abierto y reinicio) y generar el parche de la 1.0.6 final.
 - [ ] Con algo extra: Tailscale (fuera de casa), instalador con PawnIO en una PC sin él
 - [ ] Del usuario: pruebas de Discord; ajustar tirones jugando una partida real
 
@@ -95,7 +111,7 @@ Qué hacer:
 - [x] Red, ping, disco, consumo; discos en Componentes; tablero personalizable
 - [x] Botones de varios pasos y lo que suena ahora (OBS se quitó a pedido)
 - [ ] Probar todo en la PC antes de publicar la v1.0.6
-- [x] Pruebas automáticas en GitHub (68 pruebas, corren en cada cambio y antes de compilar)
+- [x] Pruebas automáticas en GitHub (73 pruebas, corren en cada cambio y antes de compilar)
 - [x] Versión en inglés: panel, bienvenida, sitio, Conectar e instalador
 - [x] Página y README con capturas nuevas (ES/EN), formularios de fallas e ideas
 - [x] Canal beta en Ajustes; parches desde la versión anterior y desde la última estable
