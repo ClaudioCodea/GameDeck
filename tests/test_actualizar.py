@@ -11,7 +11,17 @@ import actualizar as a
 
 def test_orden_de_versiones_con_betas():
     v = a._ver
-    assert v("1.0.5") < v("v1.0.6-beta.1") < v("v1.0.6") < v("1.0.7") < v("1.1")
+    assert v("1.0.5") < v("v1.0.6-beta.1") < v("v1.0.6-beta.2") < v("v1.0.6-beta.10") < v("v1.0.6") < v("1.0.7") < v("1.1")
+
+
+def test_una_beta_ofrece_la_siguiente(monkeypatch):
+    rels = [{"tag_name": t, "prerelease": True, "assets": [{"name": "manifest.json"}, {"name": "GameDeck-parche-desde-1.0.6-beta.2.zip"}]}
+            for t in ("v1.0.6-beta.2", "v1.0.6-beta.3")]
+    monkeypatch.setattr(a, "_get", lambda url, timeout=20: json.dumps(rels).encode())
+    monkeypatch.setattr(a, "beta_enabled", lambda: True)
+    st = a.check("1.0.6-beta.2")
+    assert (st["ultima"], st["estado"], st["metodo"]) == ("1.0.6-beta.3", "disponible", "parche")
+    assert a.check("1.0.6-beta.3")["estado"] == "al_dia"
 
 
 def _patch(files, desde="1.0.5", manifest_files=None, rutas=None):

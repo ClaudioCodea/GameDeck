@@ -44,9 +44,10 @@ def _ver(v):
             out.append(int(part))
         except ValueError:
             out.append(0)
-    # Una beta (1.0.6-beta.1) va antes que la versión final (1.0.6), para que después sí se actualice
-    final = 0 if "-" in str(v) else 1
-    return tuple((out + [0] * 3)[:3]) + (final,)
+    # Una beta (1.0.6-beta.1) va antes que la versión final (1.0.6), y la beta 2 después de la beta 1
+    _, guion, pre = str(v).partition("-")
+    num = pre.rsplit(".", 1)[-1]
+    return tuple((out + [0] * 3)[:3]) + (0 if guion else 1, int(num) if num.isdecimal() else 0)
 
 
 def _get(url, timeout=20):

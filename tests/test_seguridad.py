@@ -17,6 +17,14 @@ def test_pin_correcto_y_equivocado():
     assert s.check_pin("192.168.0.10", None)[0] == 401
 
 
+def test_panel_viejo_sin_pin_no_bloquea():
+    # Al actualizar, el panel que quedó abierto en el iPad pide datos cada segundo sin mandar el PIN
+    for i in range(s.GLOBAL_MAX + 5):
+        assert s.check_pin("192.168.0.10", None if i % 2 else "", now=1000 + i)[0] == 401
+    assert s.check_pin("192.168.0.10", "123456", now=1040) is None
+    assert s._global["until"] == 0.0 and not any("intentos" in a["msg"] for a in s.SECURITY_LOG)
+
+
 def test_bloqueo_por_dispositivo_tras_5_fallos():
     for _ in range(5):
         s.check_pin("192.168.0.10", "000000", now=1000)

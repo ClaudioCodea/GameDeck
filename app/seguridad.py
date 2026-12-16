@@ -172,6 +172,10 @@ def _is_loopback(ip):
 
 def check_pin(ip, pin, now=None):
     """None si está bien; si no, (código, mensaje)."""
+    if not pin:
+        # Sin PIN nadie está adivinando: es un panel que se quedó abierto desde una versión anterior y
+        # pregunta cada segundo. Se rechaza, pero no cuenta como intento (bloquearía el iPad del dueño).
+        return 401, "Falta el PIN"
     now = time.time() if now is None else now
     count, until = _fails.get(ip, [0, 0])
     if until > now:
