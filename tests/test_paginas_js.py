@@ -46,7 +46,8 @@ def test_ingles_y_espanol():
     require(process.argv[2]);
     const t = window.gdT;
     console.log(JSON.stringify([window.GD_LANG, t('Ajustes'), t('Perfil: Halo'), t('⚠ GPU a 84 °C (tu límite: 83 °C)'),
-      t('línea 2: escribe qué abrir'), t('Insurgency: Sandstorm'), t('3 tirones en los últimos 10 segundos.')]));
+      t('línea 2: escribe qué abrir'), t('Insurgency: Sandstorm'), t('3 tirones en los últimos 10 segundos.'),
+      t('Consumo actual 11 W · original 75 W.')]));
     """
     def run(lang):
         r = subprocess.run([NODE, "-e", js, lang, os.path.join(ROOT, "app/web/i18n.js")], capture_output=True, text=True, timeout=20)
@@ -54,6 +55,20 @@ def test_ingles_y_espanol():
         return __import__("json").loads(r.stdout)
     en = run("en-US")
     assert en == ["en", "Settings", "Profile: Halo", "⚠ GPU at 84 °C (your limit: 83 °C)",
-                  "line 2: enter what to open", "Insurgency: Sandstorm", "3 stutters in the last 10 seconds."]
+                  "line 2: enter what to open", "Insurgency: Sandstorm", "3 stutters in the last 10 seconds.",
+                  "Current draw 11 W · original 75 W."]
     es = run("es-MX")
     assert es[0] == "es" and es[1] == "Ajustes" and es[5] == "Insurgency: Sandstorm"
+
+
+def test_el_codigo_nunca_va_en_la_consulta():
+    # Lo que va después de ? llega al servidor de la página; lo que va después de #, no
+    for page in ("app/web/index.html", "app/web/bienvenida.html"):
+        html = open(os.path.join(ROOT, page), encoding="utf-8").read()
+        assert not re.search(r"\?(agregar|c)=", html), page
+
+
+def test_campos_con_comillas_bien_cerradas():
+    # value=""${...}" dejaba vacío el campo al editar un botón
+    html = open(os.path.join(ROOT, "app/web/index.html"), encoding="utf-8").read()
+    assert '=""${' not in html

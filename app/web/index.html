@@ -564,7 +564,7 @@ $('pcBtn').addEventListener('click', async () => {
   try { r = await getP('api/remoto'); } catch (e) {}
   if (!r) return;
   const code = r.ip && location.hostname === r.ip ? r.codigo : r.codigo_local;
-  location.href = CONNECT_URL + (code ? '?agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
+  location.href = CONNECT_URL + (code ? '#agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
 });
 function remHtml() {
   const r = remData;
@@ -1179,7 +1179,7 @@ function formHtml() {
     ? `<select class="inp" id="edVal">${Object.keys(sys).map(k => `<option value="${k}"${k === f.valor ? ' selected' : ''}>${esc(sys[k])}</option>`).join('')}</select>`
     : f.tipo === 'pasos'
     ? `<textarea class="inp" id="edVal" rows="6" style="min-height:140px;padding:10px 12px;font:14px/1.5 ui-monospace,Consolas,monospace" placeholder="abrir: discord://&#10;esperar: 3&#10;sistema: mic_silenciar" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(f.valor || '')}</textarea>`
-    : `<input class="inp" id="edVal" value=""${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\Juegos\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    : `<input class="inp" id="edVal" value="${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\Juegos\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
   const help = f.tipo === 'teclas' ? 'Une las teclas con +. Puedes usar ctrl, shift, alt, win, f1 a f24, letras, números, esc, tab, enter, espacio, flechas (arriba, abajo, izquierda, derecha) y teclas multimedia.'
     : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).'
     : f.tipo === 'pasos' ? 'Hasta 10 pasos, se hacen en orden. Cada línea empieza con teclas:, abrir:, sistema: o esperar: (segundos). Ejemplo: abrir Discord, esperar 3 segundos y silenciar el micrófono.'

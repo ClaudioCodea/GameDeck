@@ -367,7 +367,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     // ---- multimedia
     'No suena nada': 'Nothing playing', 'Pon música en Spotify, el navegador o el reproductor de Windows.': 'Play music in Spotify, the browser or the Windows media player.',
     'Anterior': 'Previous', 'Siguiente': 'Next', 'Reproducir o pausar': 'Play or pause', 'Reproducir / pausar': 'Play / pause',
-    'Sin título': 'Untitled', 'Volumen +': 'Volume +', 'Volumen -': 'Volume -', 'Silenciar': 'Mute', 'Pausa': 'Pause',
+    'Sin título': 'Untitled', 'Volumen +': 'Volume +', 'Volumen -': 'Volume -', 'Silenciar': 'Mute', 'Silencio': 'Mute', 'Pausa': 'Pause',
     'siguiente canción': 'next song', 'canción anterior': 'previous song',
     // ---- comunicación / conexiones
     'Micrófono': 'Microphone', 'Volumen del micrófono': 'Microphone volume', 'Silenciar micrófono': 'Mute microphone',
@@ -400,7 +400,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     'Alertas: cuándo avisarme': 'Alerts: when to notify me', 'Avisos activados': 'Alerts on', 'Avisar tirones': 'Warn about stutters',
     'Avisar ráfagas de tirones': 'Warn about bursts of stutters', 'Límite CPU': 'CPU limit', 'Límite GPU': 'GPU limit', 'Límite VRAM': 'VRAM limit',
     'También se avisa cuando la GPU o el CPU bajan su velocidad por calor. Las alertas se repiten como máximo cada 2 minutos.': 'You are also notified when the GPU or CPU slows down from heat. Alerts repeat at most every 2 minutes.',
-    'Borrar todo ahora': 'Delete everything now', 'Supervisión borrada': 'Monitoring deleted', 'Tirones': 'Stutters', 'Temperaturas': 'Temperatures',
+    'Borrar todo ahora': 'Delete everything now', 'Supervisión borrada': 'Monitoring deleted', 'Tirones': 'Stutters', 'Temperaturas': 'Temperatures', 'Temperaturas ·': 'Temperatures ·', 'y': 'and',
     'Frametime': 'Frametime', 'ms (más alto = peor)': 'ms (higher = worse)', '°C · líneas punteadas: tus límites': '°C · dotted lines: your limits',
     'Peor frametime de cada segundo (ms) · en rojo los segundos con tirones': 'Worst frametime per second (ms) · seconds with stutters in red',
     'FPS (línea gruesa) · 1 % bajo (azul)': 'FPS (thick line) · 1% low (blue)', 'Partidas terminadas': 'Finished matches',
@@ -446,7 +446,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
     'Tu PIN nuevo': 'Your new PIN', 'No se pudo cambiar el PIN': 'Could not change the PIN', 'Demostración: aquí se generaría un PIN nuevo': 'Demo: a new PIN would be generated here',
     'Este dispositivo ya lo guardó. En los demás, escríbelo cuando lo pidan, o vuelve a escanear el QR de la PC (menú Inicio → GameDeck - Conectar iPad).': 'This device already saved it. On the others, enter it when asked, or scan the QR code on the PC again (Start menu → GameDeck - Connect iPad).',
     'PIN cambiado.': 'PIN changed.',
-    'Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad': 'Everything done with the PIN (buttons, changes, wrong attempts and new devices) is kept in the activity log',
+    'Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad:': 'Everything done with the PIN (buttons, changes, wrong attempts and new devices) is kept in the activity log:',
     'Todo lo que se hace con el PIN (botones, cambios, intentos equivocados y dispositivos nuevos) queda en el registro de actividad, en la carpeta de datos de GameDeck.': 'Everything done with the PIN (buttons, changes, wrong attempts and new devices) is kept in the activity log, in the GameDeck data folder.', 'Acerca de': 'About',
     // ---- editor
     'Editar botón': 'Edit button', 'Nuevo botón': 'New button', '+ Agregar botón': '+ Add button', '+ Grupo': '+ Group', 'Nuevo grupo': 'New group',
@@ -546,6 +546,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-u
   // Textos con datos (números, nombres): [expresión, traducción con $1, $2…]
   var P = [
     [/^(\d+) juegos encontrados en tu PC no aparecen aquí: se muestran u ocultan en Ajustes → Juegos encontrados\.$/, '$1 games found on your PC are not shown here: show or hide them in Settings → Games found on your PC.'],
+    [/^Consumo actual (.+) · original (\d+) W\.$/, 'Current draw $1 · original $2 W.'],
     [/^(.+) de (.+) GB · (\d+) %$/, '$1 of $2 GB · $3 %'],
     [/^(\d+(?:\.\d+)?) % ahora$/, '$1 % now'], [/^(\d+(?:\.\d+)?) % ahora · detenido en reposo$/, '$1 % now · stopped at idle'],
     [/^(\d+) tirones en los últimos 10 segundos\.$/, '$1 stutters in the last 10 seconds.'],
@@ -891,7 +892,7 @@ $('pcBtn').addEventListener('click', async () => {
   try { r = await getP('api/remoto'); } catch (e) {}
   if (!r) return;
   const code = r.ip && location.hostname === r.ip ? r.codigo : r.codigo_local;
-  location.href = CONNECT_URL + (code ? '?agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
+  location.href = CONNECT_URL + (code ? '#agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
 });
 function remHtml() {
   const r = remData;
@@ -1506,7 +1507,7 @@ function formHtml() {
     ? `<select class="inp" id="edVal">${Object.keys(sys).map(k => `<option value="${k}"${k === f.valor ? ' selected' : ''}>${esc(sys[k])}</option>`).join('')}</select>`
     : f.tipo === 'pasos'
     ? `<textarea class="inp" id="edVal" rows="6" style="min-height:140px;padding:10px 12px;font:14px/1.5 ui-monospace,Consolas,monospace" placeholder="abrir: discord://&#10;esperar: 3&#10;sistema: mic_silenciar" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(f.valor || '')}</textarea>`
-    : `<input class="inp" id="edVal" value=""${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\Juegos\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    : `<input class="inp" id="edVal" value="${esc(f.valor || '')}" placeholder="${f.tipo === 'teclas' ? 'ctrl+shift+m' : 'C:\\Juegos\\juego.exe, una carpeta o https://…'}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
   const help = f.tipo === 'teclas' ? 'Une las teclas con +. Puedes usar ctrl, shift, alt, win, f1 a f24, letras, números, esc, tab, enter, espacio, flechas (arriba, abajo, izquierda, derecha) y teclas multimedia.'
     : f.tipo === 'abrir' ? 'Un programa (.exe), un acceso directo, una carpeta, un enlace web o de una app (steam://, discord://).'
     : f.tipo === 'pasos' ? 'Hasta 10 pasos, se hacen en orden. Cada línea empieza con teclas:, abrir:, sistema: o esperar: (segundos). Ejemplo: abrir Discord, esperar 3 segundos y silenciar el micrófono.'
