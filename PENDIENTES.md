@@ -77,14 +77,15 @@ Qué hacer:
 
 ## PRUEBAS PENDIENTES EN LA PC ANTES DE PUBLICAR LA v1.0.6
 - [x] Seguridad: el panel funciona normal, cambiar el PIN desde Ajustes, aviso al poner un PIN equivocado (beta 2, 15 dic 2026; firewall en verde y registro de actividad revisados)
-- [ ] Historial: jugar una partida de más de 1 minuto, ver que quede guardada y pedir el perfil recomendado
+- [x] Historial: partidas guardadas y perfil recomendado con razones (beta 3, 24 dic 2026; 14 partidas)
 - [x] Tablero: red, ping, disco y watts con datos reales; discos en Componentes; ocultar tarjetas; tema claro; inglés (beta 2, 15 dic 2026)
-- [ ] Multimedia: que muestre lo que suena (Spotify / navegador) y que los botones lo controlen
+- [x] Multimedia: muestra lo que suena en el navegador; pausa, siguiente y anterior lo controlan (beta 3, 24 dic 2026)
 - [x] Botón de varios pasos (probado con abrir, esperar, abrir; beta 2, 15 dic 2026)
-- [ ] Mis PCs: que guarde la PC en la página Conectar (probar en la beta 3: en la beta 2 el código viajaba en la dirección)
+- [x] Mis PCs: guarda la PC en la página Conectar y el código ya no viaja en la dirección (beta 3, 24 dic 2026)
+- [ ] Mis PCs: que abra aunque el panel no tenga un PIN válido o la PC esté apagada (corregido; probar en la siguiente versión)
 - [ ] Actualización automática de 1.0.5 a 1.0.6 con parche
 - [ ] Con algo extra: Tailscale (fuera de casa), instalador con PawnIO en una PC sin él
-- [ ] Del usuario: pruebas de Discord; ajustar tirones jugando una partida real
+- [x] Del usuario: pruebas de Discord y tirones en partidas reales (24 dic 2026)
 
 ### Fallas encontradas al probar la beta 2 (corregidas en main, falta probarlas en la beta 3)
 - [x] Un panel viejo abierto durante la actualización bloqueaba el dispositivo: pedía datos sin PIN y contaba como intento fallido

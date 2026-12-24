@@ -72,3 +72,25 @@ def test_campos_con_comillas_bien_cerradas():
     # value=""${...}" dejaba vacío el campo al editar un botón
     html = open(os.path.join(ROOT, "app/web/index.html"), encoding="utf-8").read()
     assert '=""${' not in html
+
+
+@pytest.mark.skipif(not NODE, reason="hace falta Node.js")
+@pytest.mark.parametrize("pin,malo,respuesta,espera", [
+    ("", False, "ok", ""),                 # sin PIN: abre la lista
+    ("111111", True, "ok", ""),            # PIN que ya falló: no lo repite, abre la lista
+    ("111111", False, "nunca", ""),        # PC apagada: abre la lista tras una espera corta
+    ("111111", False, "ok", "#agregar=ABC-123&nombre=Mi%20PC"),
+])
+def test_mis_pcs_siempre_abre(pin, malo, respuesta, espera):
+    html = open(os.path.join(ROOT, "app/web/index.html"), encoding="utf-8").read()
+    code = re.search(r"const CONNECT_URL[\s\S]*?\n\}\);", html).group(0)
+    js = """
+    const [pin, malo, resp] = [process.argv[1], process.argv[2] === '1', process.argv[3]];
+    let click, pinBad = malo, mode = 'live', location = {hostname: '192.168.0.2', href: ''}, pedidas = 0;
+    const $ = () => ({addEventListener: (_, f) => { click = f; }});
+    const setTimeout = f => setImmediate(f);
+    const getP = () => { pedidas++; return resp === 'ok' ? Promise.resolve({codigo_local: 'ABC-123', pc: 'Mi PC'}) : new Promise(() => {}); };
+    """ + code + "\nclick().then(() => console.log(JSON.stringify([location.href.replace(CONNECT_URL, ''), pedidas])));"
+    r = subprocess.run([NODE, "-e", js, "--", pin, "1" if malo else "0", respuesta], capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, r.stderr
+    assert __import__("json").loads(r.stdout) == [espera, 1 if pin and not malo else 0]

@@ -560,9 +560,10 @@ let remData = null;
 const CONNECT_URL = 'https://claudiocodea.github.io/GameDeck/conectar';
 $('pcBtn').addEventListener('click', async () => {
   if (mode === 'demo') { location.href = CONNECT_URL; return; }
+  // Sin PIN válido o con la PC apagada también debe abrir: ahí están los códigos de tus otras PCs
   let r = null;
-  try { r = await getP('api/remoto'); } catch (e) {}
-  if (!r) return;
+  if (pin && !pinBad) { try { r = await Promise.race([getP('api/remoto'), new Promise(ok => setTimeout(ok, 2500))]); } catch (e) {} }
+  if (!r) { location.href = CONNECT_URL; return; }
   const code = r.ip && location.hostname === r.ip ? r.codigo : r.codigo_local;
   location.href = CONNECT_URL + (code ? '#agregar=' + encodeURIComponent(code) + '&nombre=' + encodeURIComponent(r.pc || '') : '');
 });
